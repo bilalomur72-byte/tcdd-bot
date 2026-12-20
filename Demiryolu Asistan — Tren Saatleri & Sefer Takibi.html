@@ -1,0 +1,2108 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f2952" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tren Bot" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Demiryolu Asistan — Tren Saatleri &amp; Sefer Takibi</title>
+  <!-- Tailwind CSS CDN: Hızlı ve duyarlı (mobil/masaüstü uyumlu) tasarım için -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    /* Kaydırma çubuğu inceliği */
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-[#0f2952] text-slate-800 min-h-screen flex flex-col">
+
+  <!-- ÜST BAŞLIK VE SADE SEKME ÇUBUĞU (Lacivert-Kırmızı Kurumsal Stil) -->
+  <header class="bg-[#0f2952] text-white border-b-4 border-red-600 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Özgün stilize tren & ray amblemi -->
+        <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 36 36" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="8" y="4" width="20" height="20" rx="5" fill="#ffffff"/>
+            <rect x="11" y="7.5" width="14" height="8" rx="2" fill="#0f2952"/>
+            <circle cx="13" cy="20" r="1.8" fill="#dc2626"/>
+            <circle cx="23" cy="20" r="1.8" fill="#dc2626"/>
+            <path d="M12 26L8 32M24 26L28 32" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M10.5 28.5H25.5M9 31H27" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight tracking-tight">Demiryolu Asistan</h1>
+          <p class="text-[11px] text-blue-100/90">Tren saatleri · Yolcu bilgileri · GPS Sefer Takibi</p>
+        </div>
+      </div>
+
+      <!-- Sade Ana Sekmeler: Sohbet / Tren Saatleri / Sefer Takibi -->
+      <nav class="flex bg-white/10 p-1 rounded-xl" role="tablist">
+        <button
+          id="tabChatBtn"
+          type="button"
+          class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-white text-[#0f2952] shadow-sm"
+          role="tab"
+          aria-selected="true"
+        >
+          Sohbet
+        </button>
+        <button
+          id="tabScheduleBtn"
+          type="button"
+          class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition text-blue-100 hover:text-white"
+          role="tab"
+          aria-selected="false"
+        >
+          Tren Saatleri
+        </button>
+        <button
+          id="tabTrackBtn"
+          type="button"
+          class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition text-blue-100 hover:text-white"
+          role="tab"
+          aria-selected="false"
+        >
+          Sefer Takibi
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ANA İÇERİK -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5">
+
+    <!-- ===================== 1. SEKME: SOHBET VE CANLI İNCELEME ===================== -->
+    <section id="viewChat" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- SOL KOLON: Sohbet Penceresi (7/12 genişlik) -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[calc(100dvh-180px)] min-h-[460px] max-h-[760px] overflow-hidden">
+
+        <!-- Mod Seçici Çubuğu -->
+        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 bg-slate-200/70 p-1 rounded-xl">
+            <button
+              id="modeRuleBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-emerald-700 shadow-sm"
+            >
+              1. Kural Tabanlı
+            </button>
+            <button
+              id="modeLlmBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900"
+            >
+              2. Dil Modeli (LLM)
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button
+              id="voiceToggleBtn"
+              type="button"
+              aria-pressed="false"
+              title="Bot yanıtlarını otomatik sesli oku"
+              class="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700 transition flex items-center gap-1"
+            >
+              <span id="voiceToggleIcon">🔇</span>
+              <span id="voiceToggleLabel">Sesli: Kapalı</span>
+            </button>
+            <button
+              id="stopSpeechBtn"
+              type="button"
+              class="hidden text-xs font-medium px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 transition"
+            >
+              ■ Durdur
+            </button>
+            <button
+              id="clearChatBtn"
+              type="button"
+              class="text-xs font-medium text-slate-500 hover:text-rose-600 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition"
+            >
+              Sohbeti Temizle
+            </button>
+          </div>
+        </div>
+
+        <!-- Aktif Mod Bilgi Şeridi -->
+        <div id="modeBanner" class="px-4 py-2 text-xs bg-emerald-50 text-emerald-800 border-b border-emerald-100">
+          <strong>Kural tabanlı mod aktif:</strong> Bot yalnızca <code class="font-mono bg-emerald-100 px-1 rounded">rules</code> listesindeki anahtar kelimeleri arar. Önceki mesajları hatırlamaz.
+        </div>
+
+        <!-- Mesaj Listesi -->
+        <div id="messagesContainer" class="flex-1 overflow-y-auto p-4 space-y-3.5 thin-scroll bg-white">
+          <!-- Mesajlar JavaScript ile buraya eklenir -->
+        </div>
+
+        <!-- Hızlı Deneme Soruları (Chip Butonları) -->
+        <div class="px-4 py-2 border-t border-slate-100 bg-slate-50/60 flex items-center gap-1.5 overflow-x-auto thin-scroll">
+          <span class="text-[11px] font-medium text-slate-400 shrink-0 mr-1">Dene:</span>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 font-medium hover:bg-indigo-100 transition">
+            Zonguldak'tan Karabük'e
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 font-medium hover:bg-indigo-100 transition">
+            Çaycuma'dan Zonguldak'a
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            Tüm indirimler
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            El terminali kaybı
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            ASELSAN telsiz
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            Kondöktör görevleri
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            399 mu işçi mi?
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            Gecikme tazminatı
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            Bisiklet taşıma
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            Sıvı sınırı
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            Öğretmen indirimi
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            Çocuk bileti ve refakat
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            Evcil hayvan
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            Personel indirimi
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            Usulsüz kullanım
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            1 Ocak 2027 ücretsiz bilet
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            Adım Deniz
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            Adım neydi?
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            Mars'ta kaç kafe var?
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            Merhaba
+          </button>
+          <button type="button" class="sample-chip shrink-0 text-xs px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 transition">
+            Yapay zeka nedir?
+          </button>
+        </div>
+
+        <!-- Mesaj Gönderme Formu -->
+        <form id="chatForm" class="p-3 border-t border-slate-200 bg-white flex gap-2">
+          <input
+            id="userInput"
+            type="text"
+            autocomplete="off"
+            placeholder="Bir mesaj yazın ve Enter'a basın..."
+            class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+          />
+          <button
+            id="sendBtn"
+            type="submit"
+            class="bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition shrink-0"
+          >
+            Gönder
+          </button>
+        </form>
+      </div>
+
+      <!-- SAĞ KOLON: Arka Plan İnceleyicisi (5/12 genişlik) -->
+      <aside class="lg:col-span-5 space-y-4">
+
+        <!-- Canlı Jeton ve Bağlam İstatistikleri -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900">Jetonlar &amp; Bağlam Penceresi</h2>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Canlı</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+              <div id="statMsgCount" class="text-lg font-bold text-slate-900">0</div>
+              <div class="text-[11px] text-slate-500">Mesaj</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+              <div id="statTokens" class="text-lg font-bold text-indigo-600">0</div>
+              <div class="text-[11px] text-slate-500">Tahmini Jeton</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+              <div id="statMatched" class="text-sm font-bold text-emerald-600 truncate pt-1">—</div>
+              <div class="text-[11px] text-slate-500">Son Kural</div>
+            </div>
+          </div>
+
+          <!-- Bağlam Doluluk Çubuğu (Örnek sınır: 500 jeton) -->
+          <div>
+            <div class="flex justify-between text-[11px] text-slate-500 mb-1">
+              <span>Örnek bağlam penceresi</span>
+              <span id="contextBarText">0 / 4000 jeton</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div id="contextBarFill" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sistem Talimatı (System Prompt) ve Sıcaklık -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900">Sistem Talimatı (System Prompt)</h2>
+            <span class="text-[11px] text-indigo-600 font-medium">LLM modunda kullanılır</span>
+          </div>
+
+          <textarea
+            id="systemPromptInput"
+            rows="3"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >Sen TCDD Taşımacılık yolcu bilgilendirme asistanısın. Yanıtlarını yalnızca sana verilen bilgi kaynağına dayanarak kısa, anlaşılır ve nazik şekilde ver. Bilmediğin konularda tahmin yürütme.</textarea>
+
+          <!-- Yaratıcılık (Temperature) Kaydırıcısı -->
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="tempSlider" class="font-medium text-slate-700">Yaratıcılık (Temperature)</label>
+              <span id="tempValue" class="font-mono font-semibold text-indigo-600">0.3</span>
+            </div>
+            <input
+              id="tempSlider"
+              type="range"
+              min="0"
+              max="1"
+              step="0.1"
+              value="0.3"
+              class="w-full accent-indigo-600"
+            />
+            <div class="flex justify-between text-[10px] text-slate-400">
+              <span>0.0 (Daha tutarlı)</span>
+              <span>1.0 (Daha yaratıcı / uydurma riski)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modele Giden JSON Paketi (Payload) Önizlemesi -->
+        <div class="bg-slate-900 text-slate-100 rounded-2xl shadow-sm p-4 space-y-2 overflow-hidden">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-indigo-300 uppercase tracking-wide">Arka Planda Giden İstek (JSON)</h2>
+            <span id="payloadModeTag" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">rule-based</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-snug">
+            LLM modunda her yeni mesajda <strong>sistem talimatı + tüm sohbet geçmişi</strong> modele yeniden gönderilir.
+          </p>
+          <pre id="payloadPreview" class="text-[11px] font-mono text-emerald-300 bg-slate-950/70 rounded-xl p-3 overflow-auto max-h-44 thin-scroll leading-relaxed"></pre>
+        </div>
+
+        <!-- İsteğe Bağlı Gerçek Gemini API Bağlantısı -->
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 group">
+          <summary class="text-xs font-bold text-slate-800 cursor-pointer select-none flex items-center justify-between">
+            <span>İsteğe Bağlı: Gerçek Gemini API ile Dene</span>
+            <span class="text-slate-400 text-[11px] group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="mt-3 space-y-2.5 text-xs text-slate-600">
+            <p class="leading-relaxed">
+              Kendi Gemini API anahtarınızı yapıştırırsanız, <strong>Dil Modeli (LLM)</strong> modu simülasyon yerine doğrudan canlı API'ye istek atar. Anahtarınız yalnızca bu sekmenin belleğinde tutulur, kaydedilmez.
+            </p>
+            <input
+              id="apiKeyInput"
+              type="password"
+              placeholder="AIza... (boş bırakırsanız simülasyon çalışır)"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <div id="apiStatus" class="text-[11px] text-slate-500">Durum: Çevrimdışı simülasyon aktif (anahtar gerekmez).</div>
+          </div>
+        </details>
+
+      </aside>
+    </section>
+
+    <!-- ===================== 2. SEKME: ZONGULDAK ↔ KARABÜK TREN SAATLERİ ===================== -->
+    <section id="viewSchedule" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Zonguldak ↔ Karabük Tren Saatleri</h2>
+            <p class="text-xs text-slate-500">Nereden ve nereye gideceğinizi seçin, tüm uygun seferler ve süreler anında listelensin.</p>
+          </div>
+          <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">16 Sefer · 34 İstasyon</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-5">
+            <label for="fromStationSelect" class="block text-xs font-semibold text-slate-700 mb-1">Nereden</label>
+            <select id="fromStationSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+
+          <div class="sm:col-span-2 flex justify-center">
+            <button
+              id="swapStationsBtn"
+              type="button"
+              title="Yönü değiştir"
+              class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 text-slate-700 font-semibold text-sm transition"
+            >
+              ⇄ Değiştir
+            </button>
+          </div>
+
+          <div class="sm:col-span-5">
+            <label for="toStationSelect" class="block text-xs font-semibold text-slate-700 mb-1">Nereye</label>
+            <select id="toStationSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+        </div>
+
+        <div id="scheduleResults" class="pt-2 space-y-2.5"></div>
+      </div>
+
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 leading-relaxed">
+        <strong>Not:</strong> Görseldeki çizelgede <strong>Pirinçlik (Dirinçlik)</strong> durağında hiçbir sefer için saat belirtilmemiştir (*). <strong>22652, 22654, 22656, 22658</strong> seferleri <em>Zonguldak → Gökçebey</em>; <strong>22651, 22653, 22655, 22657</strong> seferleri ise <em>Gökçebey → Zonguldak</em> arasında çalışır. Sohbet ekranından da <em>"Çaycuma'dan Filyos'a tren kaçta?"</em> gibi yazarak anında sorabilirsiniz.
+      </div>
+    </section>
+
+    <!-- ===================== 3. SEKME: GPS SEFER TAKİBİ & TAHMİNİ VARIŞ ===================== -->
+    <section id="viewTrack" class="hidden space-y-4">
+
+      <div class="bg-white rounded-2xl shadow-md p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-[#0f2952]">Sefer Takibi (GPS &amp; Tarife)</h2>
+            <p class="text-xs text-slate-500">Sıradaki durağı, kalan mesafeyi ve gecikmeli tahmini varışı izleyin.</p>
+          </div>
+          <span id="gpsStatusBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+            Tarife modu
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-6">
+            <label for="trackTrainSelect" class="block text-xs font-semibold text-slate-700 mb-1">Sefer Seç</label>
+            <select id="trackTrainSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#0f2952]"></select>
+          </div>
+
+          <div class="sm:col-span-3">
+            <button
+              id="gpsToggleBtn"
+              type="button"
+              class="w-full py-2.5 px-3 rounded-xl bg-[#0f2952] hover:bg-[#163970] text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5"
+            >
+              <span>📍</span>
+              <span id="gpsToggleLabel">Canlı GPS Başlat</span>
+            </button>
+          </div>
+
+          <div class="sm:col-span-3">
+            <button
+              id="gpsSimBtn"
+              type="button"
+              class="w-full py-2.5 px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-red-50 hover:border-red-300 hover:text-red-700 text-slate-700 text-xs sm:text-sm font-semibold transition"
+            >
+              ▶ Önizleme (Simüle Et)
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+          <span class="text-xs font-semibold text-slate-600">Gecikme ayarı:</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-delay="-5" class="delay-btn px-2.5 py-1 rounded-lg border text-xs font-semibold border-slate-200 bg-slate-50 text-slate-600 hover:border-[#0f2952]">-5 dk</button>
+            <button type="button" data-delay="0" class="delay-btn px-2.5 py-1 rounded-lg border text-xs font-semibold border-[#0f2952] bg-[#0f2952] text-white">0 dk</button>
+            <button type="button" data-delay="5" class="delay-btn px-2.5 py-1 rounded-lg border text-xs font-semibold border-slate-200 bg-slate-50 text-slate-600 hover:border-[#0f2952]">+5 dk</button>
+            <button type="button" data-delay="10" class="delay-btn px-2.5 py-1 rounded-lg border text-xs font-semibold border-slate-200 bg-slate-50 text-slate-600 hover:border-[#0f2952]">+10 dk</button>
+            <button type="button" data-delay="15" class="delay-btn px-2.5 py-1 rounded-lg border text-xs font-semibold border-slate-200 bg-slate-50 text-slate-600 hover:border-[#0f2952]">+15 dk</button>
+            <button type="button" data-delay="30" class="delay-btn px-2.5 py-1 rounded-lg border text-xs font-semibold border-slate-200 bg-slate-50 text-slate-600 hover:border-[#0f2952]">+30 dk</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl shadow-md p-3.5 border-t-4 border-red-600">
+          <div class="text-[11px] font-medium text-slate-500">Sıradaki Durak</div>
+          <div id="trackNextStop" class="text-base sm:text-lg font-bold text-[#0f2952] truncate mt-0.5">—</div>
+          <div id="trackNextEta" class="text-xs font-semibold text-red-600 mt-0.5">—</div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-md p-3.5 border-t-4 border-[#0f2952]">
+          <div class="text-[11px] font-medium text-slate-500">En Yakın İstasyon</div>
+          <div id="trackNearestStop" class="text-base sm:text-lg font-bold text-[#0f2952] truncate mt-0.5">—</div>
+          <div id="trackNearestDist" class="text-xs text-slate-500 mt-0.5">GPS kapalı</div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-md p-3.5 border-t-4 border-emerald-600">
+          <div class="text-[11px] font-medium text-slate-500">Anlık Hız</div>
+          <div id="trackSpeed" class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">—</div>
+          <div id="trackAccuracy" class="text-xs text-slate-500 mt-0.5">Konum bekleniyor</div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-md p-3.5 border-t-4 border-sky-600">
+          <div class="text-[11px] font-medium text-slate-500">Son Durağa Tahmini Varış</div>
+          <div id="trackFinalEta" class="text-base sm:text-lg font-bold text-slate-900 font-mono mt-0.5">—</div>
+          <div id="trackFinalName" class="text-xs text-slate-500 truncate mt-0.5">—</div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-md p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="trackTimelineTitle" class="text-sm font-bold text-[#0f2952]">Güzergâh Durakları</h3>
+          <span id="trackProgressText" class="text-xs font-medium text-slate-500">0 / 0 durak</span>
+        </div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="trackProgressBar" class="h-full bg-red-600 transition-all duration-500" style="width: 0%;"></div>
+        </div>
+        <div id="trackTimeline" class="divide-y divide-slate-100 max-h-[420px] overflow-y-auto thin-scroll pr-1"></div>
+      </div>
+
+      <div class="bg-white/10 border border-white/20 rounded-2xl p-3.5 text-xs text-blue-100 leading-relaxed">
+        <strong>Bilgi:</strong> Ana istasyonlarda doğrulanmış koordinatlar, ara duraklarda ise seyahat sırasına göre hesaplanmış hat koordinatları kullanılır. Tünel içinde GPS sinyali kesilirse sistem otomatik olarak seçili <strong>tarife saatine ve gecikme ayarına</strong> göre devam eder.
+      </div>
+    </section>
+
+    <!-- ===================== 3. SEKME: AÇIKLAMALI KOD VE BAĞLANTI ===================== -->
+    <section id="viewCode" class="hidden space-y-5">
+      <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 text-sm text-indigo-900">
+        <strong>Aynı arayüz, iki farklı beyin + Bilgi Kaynağı (RAG mantığı):</strong> Görsellerdeki TCDD Taşımacılık bilgileri hem kural tabanlı <code class="font-mono bg-indigo-100 px-1.5 py-0.5 rounded">RULES</code> listesine hem de LLM modunda sistem talimatına eklenen <code class="font-mono bg-indigo-100 px-1.5 py-0.5 rounded">TCDD_KNOWLEDGE_BASE</code> metnine aktarıldı.
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+        <!-- KART 1: Kural Tabanlı Bot Kodu -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-slate-200 bg-emerald-50/70 flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-emerald-900">1. Kural Tabanlı Sürüm (Anahtar Kelime)</h2>
+              <p class="text-xs text-emerald-700">Sabit kurallar, sıfır hafıza, uydurma yok.</p>
+            </div>
+            <button type="button" class="copy-code-btn text-xs font-medium px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition" data-target="codeRule">
+              Kopyala
+            </button>
+          </div>
+          <pre id="codeRule" class="flex-1 p-4 text-xs font-mono bg-slate-950 text-slate-100 overflow-x-auto leading-relaxed thin-scroll"><code>// Anahtar kelimeleri ve sabit yanıtları tutan basit kural listesi
+const rules = [
+  {
+    keywords: ["merhaba", "selam", "hey"],
+    reply: "Merhaba! Ben kural tabanlı bir botum. Sana nasıl yardım edebilirim?"
+  },
+  {
+    keywords: ["yapay zeka", "ai", "model"],
+    reply: "Yapay zeka, verilerden örüntü öğrenerek karar veya metin üreten yazılımlardır."
+  },
+  {
+    keywords: ["teşekkür", "sağol"],
+    reply: "Rica ederim! Başka bir anahtar kelime deneyebilirsin."
+  }
+];
+
+// Kullanıcı mesajını kurallarla eşleştiren fonksiyon
+function ruleBasedReply(userMessage) {
+  // Büyük/küçük harf farkını kaldırmak için küçük harfe çeviriyoruz
+  const text = userMessage.toLocaleLowerCase("tr-TR");
+
+  // Kurallar listesini baştan sona geziyoruz
+  for (const rule of rules) {
+    // Herhangi bir anahtar kelime mesajın içinde geçiyor mu?
+    const matched = rule.keywords.find(word =&gt; text.includes(word));
+    if (matched) {
+      return { reply: rule.reply, matchedKeyword: matched };
+    }
+  }
+
+  // Hiçbir anahtar kelime eşleşmezse yedek (fallback) yanıt döner
+  return {
+    reply: "Bunu anlayamadım. 'merhaba' veya 'yapay zeka' yazmayı dene.",
+    matchedKeyword: "yok"
+  };
+}</code></pre>
+        </div>
+
+        <!-- KART 2: Dil Modeli (LLM) Bağlantı Kodu -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-slate-200 bg-indigo-50/70 flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-indigo-900">2. Dil Modeli (LLM) Bağlantısı</h2>
+              <p class="text-xs text-indigo-700">Sistem talimatı + sohbet geçmişi (bağlam) gönderilir.</p>
+            </div>
+            <button type="button" class="copy-code-btn text-xs font-medium px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition" data-target="codeLlm">
+              Kopyala
+            </button>
+          </div>
+          <pre id="codeLlm" class="flex-1 p-4 text-xs font-mono bg-slate-950 text-slate-100 overflow-x-auto leading-relaxed thin-scroll"><code>// Sohbet geçmişi: Bağlamı korumak için tüm mesajları bu dizide saklarız
+const chatHistory = []; // Örn: [{ role: "user", parts: [{ text: "..." }] }]
+
+// Dil modeline (örnek: Gemini API) istek gönderen asenkron fonksiyon
+async function callLanguageModel({ systemInstruction, history, temperature, apiKey }) {
+  const url =
+    "https://generativelanguage.googleapis.com/v1beta/models/" +
+    "gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey);
+
+  // Modele gidecek paket (payload): Kurallar + tüm konuşma geçmişi
+  const payload = {
+    systemInstruction: {
+      parts: [{ text: systemInstruction }] // Botun rolü ve sınırları
+    },
+    contents: history, // Önceki mesajlar burada taşınır (bağlam)
+    generationConfig: {
+      temperature: temperature // 0 = tutarlı, 1 = daha yaratıcı/riskli
+    }
+  };
+
+  // HTTP POST isteği gönderiyoruz (gerçek projede anahtarı sunucuda saklayın!)
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
+  if (!response.ok) {
+    throw new Error("API hatası: " + response.status);
+  }
+
+  const data = await response.json();
+  // Modelin ürettiği ilk yanıt metnini döndürürüz
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || "Yanıt alınamadı.";
+}</code></pre>
+        </div>
+
+      </div>
+
+      <!-- KART 3: İki Modu Birleştiren Ana Fonksiyon -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">3. İkisini Bağlayan Tek Nokta: <code class="font-mono text-indigo-600">generateReply()</code></h2>
+            <p class="text-xs text-slate-500">Mod değiştiğinde arayüzün diğer kısımlarına dokunmanız gerekmez.</p>
+          </div>
+          <button type="button" class="copy-code-btn text-xs font-medium px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition" data-target="codeGlue">
+            Kopyala
+          </button>
+        </div>
+        <pre id="codeGlue" class="p-4 text-xs font-mono bg-slate-950 text-slate-100 overflow-x-auto leading-relaxed thin-scroll"><code>// Jeton (token) sayısını kaba olarak tahmin eder (~4 karakter ≈ 1 jeton)
+function estimateTokens(text) {
+  return Math.max(1, Math.ceil((text || "").trim().length / 4));
+}
+
+// Hangi mod seçiliyse ona göre yanıt üreten köprü fonksiyon
+async function generateReply(userText, mode) {
+  if (mode === "rule") {
+    return ruleBasedReply(userText); // Sadece anahtar kelime bakar
+  }
+
+  // LLM modunda kullanıcı mesajı geçmişe eklenir ve tüm geçmiş gönderilir
+  return await callLanguageModel({
+    systemInstruction: systemPromptInput.value,
+    history: chatHistory,
+    temperature: Number(tempSlider.value),
+    apiKey: apiKeyInput.value.trim()
+  });
+}</code></pre>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-6xl w-full mx-auto px-4 pb-5 pt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-blue-200/80">
+    <span>Kişisel yardımcı araç · Resmi kurum uygulaması değildir</span>
+    <button id="tabCodeBtn" type="button" class="text-blue-100 hover:text-white underline underline-offset-2 transition">
+      Geliştirici / Kod Görünümü
+    </button>
+  </footer>
+
+  <!-- UYARI BİLDİRİMİ (Toast) - alert() yerine sayfa içi bildirim -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+    Kopyalandı
+  </div>
+
+  <!-- ===================== UYGULAMA MANTIĞI (JAVASCRIPT) ===================== -->
+  <script>
+    // ------------------------------------------------------------------
+    // 1) KURAL TABANLI BOT VERİSİ (Anahtar kelime -> Sabit yanıt)
+    // ------------------------------------------------------------------
+    const RULES = [
+      {
+        keywords: ["gecikme", "tazminat", "rötar", "iade kuponu", "gecikti", "125 dk", "75 dk"],
+        reply: "Gecikmelerden Doğan Yolcu Tazminat Hakkı (TCDD Taşımacılık A.Ş. kaynaklı gecikmelerde bilet ücreti üzerinden):\n• 0–500 km arası: 75 dk ve üzeri %25, 125 dk ve üzeri %50 tazminat.\n• 501 km üzeri: 125 dk ve üzeri %50 tazminat.\n• Ödeme süresi: Talep iletildikten sonra 1 ay içinde.\n• Ödeme şekli: Sanal pos ödemeleri kredi kartına iade edilir. Nakit, fiziki pos ve parçalı ödemelerde 180 gün geçerli nakit iade kuponu verilir (TCDD Taşımacılık Gişelerinden tahsil edilir)."
+      },
+      {
+        keywords: ["usulsüz", "kara liste", "suistimal", "sahte", "yaşama alanı", "180 gün", "binmediği"],
+        reply: "Usulsüz Kullanım ve Kara Liste: Şu durumlarda ücretsiz (%100 indirimli) seyahat hakkı 180 gün kısıtlanır:\na) Yolculuk paketini (refakatçi dâhil) veya abonmanlığı başkasına kullandırmak,\nb) Ücretsiz hak sahibi olup bir ayda 2 adet bilet aldığı halde trene binmemek,\nc) Refakatçi olmadığı halde refakatçisi varmış gibi iki bilet alarak yolculuk etmek,\nd) Sahte bilgi beyan etmek,\ne) Trenleri usulsüz ve devamlı olarak yaşama alanı olarak kullanmak."
+      },
+      {
+        keywords: ["bisiklet", "marmaray", "banliyö", "furgon", "katlanabilir"],
+        reply: "Bisiklet Taşıma Kuralları:\n• Banliyö ve Marmaray: Pazar ve milli bayramlar hariç yoğun saatler (07.00–08.30 ve 16.00–19.30) dışında katlanamayan ve katlanabilir bisikletler küçük el bagajı olarak ücretsiz taşınır.\n• YHT: Sadece el bagajı bölmesine sığabilecek ölçüde katlanabilir bisikletler.\n• Anahat ve Bölgesel Trenler: Furgon/furgon bölmesi olan trenlerde katlanamayan bisikletler; furgon olmayanlarda ise bagaj bölmesine sığan katlanabilir bisikletler ücretsiz taşınır."
+      },
+      {
+        keywords: ["sıvı", "litre", "2 litre", "su", "parlayıcı", "patlayıcı"],
+        reply: "Sıvı Taşıma Sınırı: Akar, kokar, patlayıcı ve parlayıcı nitelikte olmayan sıvılarda kişi başı azami sınır 2 litredir. Birden fazla kapta veya farklı türlerde taşınsa bile toplam miktar hiçbir surette 2 litreyi aşamaz. Sınırı aşan sıvılar el bagajı olarak kabul edilmez."
+      },
+      {
+        keywords: ["yasak", "kabul edilmeyen", "eşya", "valiz", "beyaz eşya", "halı", "çuval", "battal"],
+        reply: "Trene Kabul Edilmeyen Eşyalar:\n• Ebat ve ağırlıkları uymayan (battal boydan büyük) valiz ve eşyalar,\n• Yetersiz ambalajlı, akar, kokar vb. rahatsızlık verecek el bagajları,\n• Vagon içi geçişi ve iniş binişi tehlikeye sokan eşyalar (halı, torba, çuval vb.),\n• Beyaz eşya ve benzeri hacimli eşyalar.\n(Ayrıca sıvılarda kişi başı azami sınır 2 litredir.)"
+      },
+      {
+        keywords: ["personel", "türasaş", "emekli", "kurum kimliği"],
+        reply: "Personel İndirimi (%20): T.C. vatandaşı çalışan TCDD / TCDD Taşımacılık A.Ş. ve TÜRASAŞ personeli, eşi, çocukları (aile beyannamesine dahil, 25 yaşını doldurmamış) ile bunların emeklisi ve eşine %20 indirim uygulanır.\n• Ücretsiz taşımalar ve kanuni indirimler sadece T.C. vatandaşlarına uygulanır.\n• İndirimli bilette kurum kimliği ibrazı zorunludur; aksi halde indirim geçersiz sayılır ve aradaki fark tahsil edilir."
+      },
+      {
+        keywords: ["evcil", "hayvan", "kedi", "köpek", "kuş", "kafes"],
+        reply: "Evcil Hayvan Taşıma: Taşınabilecek küçük evcil hayvanlar kedi, köpek ve ötücü kuşlardır. Kafes büyüklükleri dizinizin üzerinde taşınabilecek ağırlık ve hacimde olmalıdır."
+      },
+      {
+        keywords: ["öğretmen", "mebbis", "öğretim elemanı", "müdür", "hoca"],
+        reply: "Öğretmen İndirimi (%15):\n• MEB'e bağlı/onaylı resmi ve özel okullarda halen çalışan tüm öğretmenler (müdür ve müdür yardımcısı dahil),\n• Yükseköğretim kurumlarında çalışan tüm öğretim elemanları,\n• Türk uyruklu olup yabancı ülkelerde çalışan öğretmenler faydalanabilir.\nKontrollerde öğretmen kimliği veya mebbis.meb.gov.tr adresinden alınan belgenin ibrazı zorunludur."
+      },
+      {
+        keywords: ["çocuk", "bebek", "refakat", "0-6", "7-12", "73 ay", "yaş"],
+        reply: "Çocuk Yolcular ve Refakat Şartı:\n• 0–6 yaş (sefer tarihinde 73 aydan gün almamış): Ayrı yer istenmemek koşuluyla ücretsiz.\n• 7–12 yaş: Bilet ücretine %50 indirim.\n• Refakat zorunluluğu: 0–2 yaş (bebek) sadece ebeveynleri ile; 2–12 yaş (çocuk) sadece ebeveynlerinden biri veya en az 18 yaşında bir refakatçi ile yolculuk yapabilir.\n• Yaş hesabında sefer tarihindeki ay ve gün esas alınır."
+      },
+      {
+        keywords: ["2027", "ocak", "engelli", "gazi", "şehit", "vazife malulü", "devlet sporcusu", "ücretsiz seyahat", "aile ve sosyal"],
+        reply: "1 Ocak 2027 Ücretsiz Seyahat Doğrulaması: Ücretsiz seyahat hakkı sahiplerinin (Engelli, Ağır Engelli, Gazi, Gazi Yakını, Şehit Yakını, Vazife Malulü, Devlet Sporcusu) hak sahipliği T.C. Aile ve Sosyal Hizmetler Bakanlığı veri tabanından elektronik olarak doğrulanacaktır. İnternet sitesi/mobil uygulamadan T.C. Kimlik Numarası ile ücretsiz bilet alınabilecek; kontrollerde T.C. Kimlik Kartı yeterli olacak ve fiziki belge aranmayacaktır."
+      },
+      {
+        keywords: ["merhaba", "selam", "hey", "günaydın", "iyi akşamlar"],
+        reply: "Merhaba! Ben TCDD Taşımacılık bilgilendirme botuyum. Bana gecikme tazminatı, bisiklet/evcil hayvan taşıma, sıvı sınırı, çocuk/öğretmen/personel indirimleri, usulsüz kullanım veya 1 Ocak 2027 uygulaması hakkında sorabilirsin."
+      },
+      {
+        keywords: ["yapay zeka", "ai", "dil modeli", "llm"],
+        reply: "Dil modeli (LLM), çok büyük metinlerle eğitilip bir sonraki jetonu (kelime parçasını) tahmin eden bir yapay zeka sistemidir."
+      },
+      {
+        keywords: ["jeton", "token"],
+        reply: "Jetonlar, metnin modele verilmeden önce bölündüğü küçük parçalardır. Genelde birkaç harf veya bir kelime bir jetondur."
+      },
+      {
+        keywords: ["bağlam", "hafıza", "hatırla", "adım"],
+        reply: "Kural tabanlı modda hafızam yok! Üstten '2. Dil Modeli (LLM)' moduna geçip 'Adım Deniz' ve sonra 'Adım neydi?' diye sorarak farkı görebilirsin."
+      },
+      {
+        keywords: ["tüm indirim", "indirimler", "genç", "13-26", "60-64", "65 yaş", "askeri", "asker", "basın", "ücretsiz taşıma", "serbest kart", "trende bilet", "yabancı demiryolu", "permi"],
+        reply: "TCDD Taşımacılık Yolcu İndirimleri ve Ücretsiz Seyahat:\n• Çocuk: 0–6 yaş (73 aydan gün almamış, ayrı yer istenmezse) ücretsiz; 7–12 yaş %50 indirim.\n• Genç (13–26 yaş): %15 indirim.\n• 60–64 yaş: %15 indirim.\n• 65 yaş ve üzeri (T.C. vatandaşı, YHT ve Anahat): %50 indirim.\n• Öğretmen: %15 indirim.\n• Askeri yolcu (TSK subay, astsubay, askeri memur, uzman, uzatmalı çavuş, onbaşı, erler — sevk muhtırasız bilet): %15 indirim.\n• Basın kartı sahipleri (yerli/yabancı, Cumhurbaşkanlığı İletişim Başkanlığı): %15 indirim.\n• Personel (TCDD/TCDD Taşımacılık A.Ş./TÜRASAŞ): %20 indirim.\n• Ücretsiz taşımalar: Gazi/Gazi yakını, Şehit yakını, Vazife Malulü ve yakını, Devlet Sporcusu, Engelli yolcular ve anlaşmalı yabancı demiryolu çalışanları (kabul edilen belgeler: SERBEST kart, engelli kimlik kartı, engel oranlı T.C. Kimlik Kartı, permi belgesi).\n• Belge gösterilmezse indirim geçersiz sayılır, aradaki fark veya 'trende bilet' hükmü uygulanır. Ücretsiz ve kanuni indirimler sadece T.C. vatandaşlarına uygulanır."
+      },
+      {
+        keywords: ["el terminali", "terminal", "zimmetli el"],
+        reply: "Zimmetli El Terminali Kaybolursa / Kırılırsa Ne Yapılmalı?\n1. Hemen Bildirin: Tren şefi/amirine ve ilgili işletme birimine (Yolcu Hizmetleri vb.) derhal haber verin.\n2. Tutanak Düzenleyin: Tarih-saat, tren/sefer no, olay yeri, marka-model/seri (zimmet) no, son görüldüğü yer ve arama çalışmalarını yazın.\n3. Hırsızlık Şüphesi: Amir talimatıyla kolluk birimine (Emniyet/Jandarma) başvurup tutanak alın.\n4. Kırılma/Arıza: Cihazı kullanmayı bırakın, kendiniz tamir etmeyin; aksesuarlarıyla yetkili teknik birime teslim edip rapor isteyin.\n5. İdari İnceleme: Kasıt, kusur, ihmal, tedbirsizlik veya sorumluluk yok durumu değerlendirilir.\n6. Zarar/Tazmin: Kamu zararı tespit edilirse Değer Tespit Komisyonu rayiç bedeli belirler. Cihazın kaybolması tek başına otomatik maaş kesintisi değildir. (Dayanak: Taşınır Mal Yönetmeliği 10.10.2024, md. 5 ve 27.)"
+      },
+      {
+        keywords: ["telsiz", "aselsan"],
+        reply: "Zimmetli ASELSAN Telsizi Kaybolursa / Kırılırsa:\n• Hemen Bildir: Tren şefi/amirine ve işletme birimine haber verin, son görüldüğü yer/zamanı not alın.\n• Tutanak & Kolluk: Sefer no, tarih-saat, seri/zimmet no ve arama adımlarını tutanağa geçin; çalınma şüphesi varsa Emniyet/Jandarma tutanağı ekleyin.\n• Kırılma/Arıza: Kullanmayı bırakın, açıp tamir etmeyin; batarya/anten/şarj aksesuarlarıyla teknik birime teslim edin.\n• Sorumluluk Değerlendirmesi: Her kayıp/kırılma otomatik maaş kesintisi anlamına gelmez. Taşınır Mal Yönetmeliği (10.10.2024 md. 5/3, 5/6, 5/8) ve 5018 sayılı Kanun md. 71 uyarınca kasıt, kusur, ihmal veya tedbirsizlik incelenir. Olağan yıpranma, teknik arıza veya gerekli tedbirlere rağmen çalınmada sorumluluk aranmaz; kusur varsa Değer Tespit Komisyonu rayiç bedel belirler."
+      },
+      {
+        keywords: ["disiplin", "kınama", "uyarma", "aylıktan kesme", "savunma", "657", "kayıttan çıkış", "madde 27", "madde 5"],
+        reply: "Zimmetli Cihaz Kaybında Hukuki Çerçeve ve 399 Disiplin Süreci:\n• Taşınır Mal Yönetmeliği md. 5: (5/3) koruma/bakım, (5/6) kasıt/kusur/ihmal/tedbirsizlikte rayiç bedel tazmini, (5/8) olağan yıpranmada sorumluluk yok.\n• md. 27 (Kayıttan Çıkış): Kayıttan düşme teklif/onay tutanağı ve varlık işlem fişi düzenlenir; kayıttan düşme otomatik borç çıkarıldığı anlamına gelmez.\n• Olası Disiplin Cezaları (399 II sayılı cetvel): Uyarma, kınama, aylıktan kesme (1/30–1/8), kademe ilerlemesi durdurma karşılığı (1/30–1/8), sözleşme feshi.\n• Usul Güvenceleri: Soruşturma zorunludur, savunma alınmadan ceza verilemez (savunma süresi en az 7 gün), fiilin 657 md. 125 bendi belirtilmelidir. Tazmin ile disiplin ayrı süreçlerdir."
+      },
+      {
+        keywords: ["kondöktör", "kondoktor", "görev", "yetki", "yolcu hizmetleri"],
+        reply: "Kondöktör Görev, Yetki ve Sorumlulukları (399 sayılı KHK II sayılı cetvel — Yolcu Hizmetleri Müdürlüğü):\n• Başlıca Görevleri: Bilet/e-bilet ve indirimli hak kontrolü (gelir koruma), yolcu bilgilendirme/yönlendirme, seyahat düzeni ve güvenliği, özel durumlu yolculara (engelli, yaşlı, hamile, çocuklu) destek, bagaj/bisiklet düzeni, tutanak/raporlama, makinist/tren şefi ve kontrol merkezleriyle telsiz koordinasyonu.\n• Yetkileri: Bilet kontrolü, biletsiz yolcularda gecikme cezası (idari) ve tutanak düzenleme, düzeni bozanlara uyarı ve gerekirse emniyet/jandarma desteği isteme, mevzuat çerçevesinde yolculuğa kabul/men işlemi, telsiz/el terminali kullanma.\n• Dayanak: 399 KHK II sayılı cetvel, TCDD Taşımacılık İç Hizmet Yönetmeliği, Yolcu Taşımacılığı İşletme Talimatı."
+      },
+      {
+        keywords: ["399", "sürekli işçi", "4857", "ikramiye", "ilave tediye", "maaş", "tis", "avantajlı", "memur mu işçi mi"],
+        reply: "399 Sözleşmeli (Memur) vs. Sürekli İşçi (4857) Karşılaştırması (2026 örnek/tahmini veriler):\n• 399 Sözleşmeli (Kondöktör örneği): Aylık net tahmini ~93.000–98.000 TL (ort. 95.000 TL). İkramiye/ilave tediye/TİS sosyal yardım yok. Yıllık izin: 20 gün (1–10 yıl), 30 gün (10+ yıl). Kıdem tazminatı yok. Yıllık toplam tahmini ~1.200.000 TL. Avantajı: öngörülebilir sistem, kariyer/görevde yükselme ve kamu statüsü.\n• Sürekli İşçi (4857 — TİS): Aylık net tahmini ~85.000–90.000 TL (ort. 88.000 TL). Yılda 2 kez ikramiye (~220.000 TL), 52 günlük ilave tediye (~152.000 TL), aylık sosyal yardım (4.414,69 TL — 1 Eylül 2025 itibarıyla), zamlı fazla mesai (ilk 3 saat %75, sonrası %100). Yıllık izin: 18/24/30 gün. Kıdem tazminatı var. Yıllık toplam tahmini ~1.580.000 TL (yıllık ~380.000 TL fark işçi lehine).\n(Not: Rakamlar görseldeki varsayımsal örnek hesaptır; bölge, unvan ve mesaiye göre değişir.)"
+      },
+      {
+        keywords: ["tren saati", "saat kaçta", "sefer saat", "zonguldak", "karabük", "çaycuma", "filyos", "gökçebey", "saltukova"],
+        reply: "Zonguldak ↔ Karabük tren saatlerini öğrenmek için doğrudan 'Zonguldak'tan Karabük'e', 'Çaycuma'dan Filyos'a' veya 'Karabük'ten Saltukova'ya' yazabilirsiniz. Ayrıca üstteki 'Tren Saatleri' sekmesinden tüm istasyonları seçip listeleyebilirsiniz."
+      },
+      {
+        keywords: ["yardım", "ne sorabilirim", "nasıl"],
+        reply: "Sorabileceğin konular: Zonguldak–Karabük tren saatleri (ör. 'Zonguldak'tan Karabük'e'), tüm indirimler, gecikme tazminatı, bisiklet/evcil hayvan taşıma, sıvı sınırı, usulsüz kullanım, el terminali/ASELSAN telsiz kaybı, kondöktör görevleri, 399 vs sürekli işçi."
+      },
+      {
+        keywords: ["teşekkür", "sağol", "eyvallah"],
+        reply: "Rica ederim! İyi yolculuklar dilerim."
+      }
+    ];
+
+    // LLM modunda sistem talimatına eklenen yapılandırılmış bilgi kaynağı (Mini-RAG)
+    const TCDD_KNOWLEDGE_BASE = `
+[TCDD Taşımacılık Resmi Bilgilendirme Notları]
+1. Gecikme Tazminatı: TCDD Taşımacılık A.Ş. kaynaklı son varış gecikmelerinde bilet ücreti üzerinden: 0-500 km arası 75 dk ve üzeri %25, 125 dk ve üzeri %50; 501 km üzeri 125 dk ve üzeri %50 tazminat. Ödeme talepten sonraki 1 ay içinde yapılır. Sanal pos ödemeleri kredi kartına iade edilir; nakit/fiziki pos/parçalı ödemelerde 180 gün geçerli nakit iade kuponu verilir (TCDD Taşımacılık gişelerinden tahsil edilir).
+2. Usulsüz Kullanım ve Kara Liste: (a) paket/abonmanlığı başkasına kullandırmak, (b) ücretsiz hakla ayda 2 bilet alıp trene binmemek, (c) refakatçi olmadan refakatçili 2 bilet almak, (d) sahte beyan, (e) treni devamlı yaşama alanı olarak kullanmak. Tespit halinde ücretsiz (%100 indirimli) seyahat hakkı 180 gün kısıtlanır.
+3. Bisiklet Taşıma: Banliyö ve Marmaray'da pazar/milli bayramlar hariç 07.00-08.30 ve 16.00-19.30 saatleri dışında katlanamayan ve katlanabilir bisikletler küçük el bagajı olarak ücretsizdir. YHT'de sadece el bagajı bölmesine sığan katlanabilir bisikletler. Anahat ve Bölgesel trenlerde furgon varsa katlanamayan, yoksa bagaj bölmesine sığan katlanabilir bisikletler ücretsizdir.
+4. Kabul Edilmeyen Eşyalar ve Sıvı Sınırı: Battal boydan büyük valiz/eşyalar, yetersiz ambalajlı akar/kokar el bagajları, geçiş/iniş-binişi tehlikeye sokan eşyalar (halı, torba, çuval vb.) ve beyaz eşya gibi hacimli eşyalar kabul edilmez. Akar/kokar/patlayıcı/parlayıcı olmayan sıvılarda kişi başı toplam sınır 2 litredir (birden fazla kapta da aşılamaz).
+5. Personel İndirimi (%20): T.C. vatandaşı çalışan TCDD/TCDD Taşımacılık A.Ş./TÜRASAŞ personeli, eşi, aile beyannamesine dahil 25 yaşını doldurmamış çocukları, emeklisi ve eşine %20 indirim. Ücretsiz taşımalar ve kanuni indirimler sadece T.C. vatandaşlarına uygulanır. Kurum kimliği gösterilmesi zorunludur, aksi halde indirim geçersiz sayılır ve fark tahsil edilir.
+6. Evcil Hayvan Taşıma: Kedi, köpek ve ötücü kuşlar taşınabilir. Kafes büyüklükleri diz üzerinde taşınabilecek ağırlık ve hacimde olmalıdır.
+7. Öğretmen İndirimi (%15): MEB'e bağlı/onaylı resmi ve özel okullarda çalışan öğretmenler (müdür, müdür yardımcısı dahil), yükseköğretim kurumlarındaki öğretim elemanları ve yurt dışında çalışan Türk uyruklu öğretmenler yararlanır. Öğretmen kimliği veya mebbis.meb.gov.tr belgesi ibrazı zorunludur.
+8. Çocuk Yolcular ve Refakat: 0-6 yaş (sefer tarihinde 73 aydan gün almamış) ayrı yer istenmezse ücretsiz; 7-12 yaş %50 indirimli. 0-2 yaş bebek sadece ebeveynleriyle; 2-12 yaş çocuk ebeveynlerinden biri veya en az 18 yaşında refakatçi ile yolculuk yapabilir. Yaş hesabında sefer tarihindeki ay ve gün esas alınır.
+9. 1 Ocak 2027 Ücretsiz Seyahat Doğrulaması: Engelli, Ağır Engelli, Gazi, Gazi Yakını, Şehit Yakını, Vazife Malulü ve Devlet Sporcusu hak sahipliği T.C. Aile ve Sosyal Hizmetler Bakanlığı veri tabanından elektronik doğrulanacak. Web/mobilden T.C. Kimlik Numarası ile ücretsiz bilet alınabilecek; biniş/kontrollerde T.C. Kimlik Kartı yeterli olup ayrıca fiziki belge aranmayacaktır.
+10. Diğer Yolcu İndirimleri ve Ücretsiz Taşımalar: Genç (13-26 yaş) %15, 60-64 yaş %15, 65+ yaş (T.C. vatandaşı, YHT ve Anahat) %50, Askeri yolcu (subay/astsubay/askeri memur/uzman/uzatmalı çavuş/onbaşı/erler, sevk muhtırasız) %15, Basın Kartı sahipleri (Cumhurbaşkanlığı İletişim Başkanlığı) %15. Ücretsiz taşımalar: Gazi/yakını, Şehit yakını, Vazife Malulü ve yakını, Devlet Sporcusu, Engelli yolcular ve anlaşmalı yabancı demiryolu çalışanları. Belgeler: SERBEST kart, engelli kimlik kartı, engel oranlı T.C. Kimlik Kartı, permi.
+11. Zimmetli El Terminali ve ASELSAN Telsiz Kaybı/Kırılması: Hemen amire bildir, yazılı tutanak tut (tarih-saat, sefer no, seri/zimmet no, arama adımları), hırsızlık şüphesinde kolluk tutanağı al, kırılmada cihazı tamir etme teknik birime teslim et. Taşınır Mal Yönetmeliği (10.10.2024 md. 5 ve 27) ve 5018 sayılı Kanun md. 71 gereği otomatik maaş kesintisi yoktur; kasıt/kusur/ihmal/tedbirsizlik araştırılır. 399 disiplin cezaları: uyarma, kınama, aylıktan kesme (1/30-1/8), kademe durdurma karşılığı (1/30-1/8), sözleşme feshi; en az 7 gün savunma süresi zorunludur.
+12. Kondöktör Görev/Yetki (399 KHK II sayılı cetvel): Bilet kontrolü, gelir koruma, yolcu bilgilendirme, düzen/güvenlik, özel durumlu yolculara destek, bagaj/bisiklet kontrolü, tutanak ve koordinasyon.
+13. 399 Sözleşmeli vs Sürekli İşçi (4857) (2026 örnek/tahmini): 399 yıllık ~1.200.000 TL (ort. net 95.000 TL, ikramiye/tediye/kıdem yok, kariyer avantajı); Sürekli İşçi yıllık ~1.580.000 TL (ort. net 88.000 TL, 2 ikramiye, 52 gün ilave tediye, 4.414,69 TL sosyal yardım, kıdem tazminatı).
+14. Zonguldak–Karabük Tren Saatleri: Hat üzerindeki tüm 34 istasyon ve 16 sefer (8 gidiş, 8 dönüş) uygulama içindeki 'TRAIN_SCHEDULE' tablosunda tanımlıdır.`.trim();
+
+    // ------------------------------------------------------------------
+    // 1B) ZONGULDAK ↔ KARABÜK TREN SAATLERİ (1000237210.jpg'den birebir)
+    // ------------------------------------------------------------------
+    const STATIONS = [
+      "Zonguldak", "Kapuz", "İnağzı (Nağzı)", "Kilimli (Klimli)", "Çatalağzı",
+      "Işıkveren", "Kazıköy", "Muslu", "Göbü", "Türkali", "Filyos", "Sefercik",
+      "Gökçeler", "Derecikören", "Saltukova", "Havalimanı", "Kiremithane", "Akyamaç",
+      "Çaycuma", "Ahatlı", "Kayıkçılar", "Bakacakkadı", "Üçburgu", "Gökçebey",
+      "Kayadibi", "Çamlaraltı", "Ibricak", "Cebeciler", "Yeşilvenice", "Kölemen",
+      "Balıkısık", "Bolkuş (Dolkuş)", "Pirinçlik (Dirinçlik)", "Karabük"
+    ];
+
+    // Her sefer dizisi 34 istasyonun sırasıyla kalkış/geçiş saatini içerir (null = durmuyor / sefer yok)
+    const TRAINS_ZONGULDAK_TO_KARABUK = [
+      { no: "22642", times: ["07:30","07:36","07:40","07:43","07:51","07:55","07:58","08:01","08:06","08:10","08:15","08:19","08:23","08:26","08:32","08:36","08:38","08:42","08:56","09:00","09:04","09:09","09:13","09:18","09:33","09:38","09:44","09:49","09:53","09:59","10:05","10:29",null,"10:42"] },
+      { no: "22652", times: ["09:35","09:41","09:45","09:48","09:56","10:00","10:03","10:06","10:11","10:15","10:20","10:24","10:28","10:31","10:37","10:41","10:43","10:47","10:54","10:58","11:02","11:07","11:11","11:15",null,null,null,null,null,null,null,null,null,null] },
+      { no: "22644", times: ["11:30","11:36","11:40","11:43","11:48","11:52","11:55","11:58","12:03","12:07","12:12","12:16","12:20","12:23","12:29","12:33","12:35","12:39","12:47","12:51","12:55","13:00","13:04","13:09","13:24","13:29","13:35","13:40","13:49","13:55","14:01","14:25",null,"14:38"] },
+      { no: "22646", times: ["13:30","13:36","13:40","13:43","13:49","13:53","13:56","13:59","14:04","14:08","14:13","14:17","14:21","14:24","14:30","14:34","14:36","14:40","14:49","14:53","14:57","15:02","15:06","15:11","15:26","15:31","15:37","15:42","15:46","15:52","15:58","16:20",null,"16:33"] },
+      { no: "22654", times: ["16:35","16:41","16:45","16:48","16:53","16:57","17:00","17:03","17:08","17:12","17:17","17:21","17:25","17:28","17:34","17:38","17:40","17:44","17:53","17:57","18:01","18:06","18:10","18:14",null,null,null,null,null,null,null,null,null,null] },
+      { no: "22656", times: ["17:45","17:51","17:55","17:58","18:03","18:07","18:10","18:13","18:18","18:22","18:28","18:32","18:36","18:39","18:45","18:49","18:51","18:55","19:04","19:08","19:12","19:17","19:21","19:25",null,null,null,null,null,null,null,null,null,null] },
+      { no: "22648", times: ["18:45","18:51","18:55","18:58","19:03","19:07","19:10","19:13","19:18","19:22","19:38","19:42","19:46","19:49","19:55","19:59","20:01","20:05","20:13","20:17","20:21","20:26","20:30","20:35","20:50","20:55","21:01","21:06","21:10","21:16","21:22","21:46",null,"21:59"] },
+      { no: "22658", times: ["20:50","20:56","21:00","21:03","21:12","21:16","21:19","21:22","21:27","21:31","21:36","21:40","21:44","21:47","21:53","21:57","21:59","22:03","22:10","22:14","22:18","22:23","22:27","22:31",null,null,null,null,null,null,null,null,null,null] }
+    ];
+
+    // Her sefer dizisi 34 istasyonun Zonguldak -> Karabük indeks sırasıyla eşlenmiş saatlerini tutar
+    const TRAINS_KARABUK_TO_ZONGULDAK = [
+      { no: "22651", times: ["07:18","07:13","07:10","07:06","07:01","06:57","06:54","06:51","06:46","06:41","06:36","06:32","06:28","06:25","06:19","06:15","06:13","06:09","06:02","05:58","05:54","05:49","05:45","05:40",null,null,null,null,null,null,null,null,null,null] },
+      { no: "22653", times: ["08:09","08:04","08:01","07:57","07:52","07:47","07:44","07:41","07:36","07:31","07:26","07:22","07:18","07:15","07:09","07:05","07:03","06:59","06:52","06:48","06:44","06:39","06:35","06:30",null,null,null,null,null,null,null,null,null,null] },
+      { no: "22641", times: ["10:14","10:09","10:06","10:02","09:57","09:52","09:49","09:46","09:41","09:36","09:31","09:27","09:23","09:20","09:14","09:10","09:08","09:04","08:57","08:52","08:48","08:43","08:39","08:34","08:19","08:14","08:08","08:03","07:59","07:53","07:48","07:24",null,"07:10"] },
+      { no: "22655", times: ["14:05","14:00","13:57","13:53","13:48","13:43","13:40","13:37","13:32","13:27","13:22","13:18","13:14","13:11","13:05","13:01","12:59","12:55","12:48","12:43","12:39","12:34","12:30","12:25",null,null,null,null,null,null,null,null,null,null] },
+      { no: "22643", times: ["16:04","15:59","15:56","15:52","15:47","15:43","15:40","15:37","15:32","15:27","15:22","15:18","15:14","15:11","15:05","15:01","14:59","14:55","14:48","14:43","14:39","14:34","14:30","14:25","14:10","14:05","13:59","13:54","13:50","13:43","13:38","13:14",null,"13:00"] },
+      { no: "22645", times: ["19:21","19:16","19:13","19:09","19:04","18:50","18:47","18:44","18:39","18:34","18:29","18:24","18:20","18:17","18:11","18:07","18:05","18:01","17:54","17:49","17:45","17:40","17:36","17:31","17:16","17:11","17:05","17:00","16:56","16:50","16:45","16:21",null,"16:05"] },
+      { no: "22657", times: ["20:20","20:15","20:12","20:08","20:03","19:58","19:55","19:52","19:47","19:42","19:37","19:33","19:29","19:26","19:20","19:16","19:14","19:10","19:03","18:58","18:54","18:49","18:45","18:40",null,null,null,null,null,null,null,null,null,null] },
+      { no: "22647", times: ["21:30","21:25","21:22","21:18","21:13","21:08","21:05","21:02","20:57","20:52","20:47","20:43","20:39","20:36","20:30","20:25","20:23","20:19","20:12","20:02","19:58","19:53","19:49","19:44","19:29","19:24","19:18","19:13","19:09","19:03","18:58","18:34",null,"18:20"] }
+    ];
+
+    // İstasyon arama takma adları (Türkçe yazım farkları / görseldeki yazımlar dahil)
+    const STATION_ALIASES = [
+      { idx: 0, keys: ["zonguldak"] },
+      { idx: 1, keys: ["kapuz"] },
+      { idx: 2, keys: ["inagzi", "nagzi"] },
+      { idx: 3, keys: ["kilimli", "klimli"] },
+      { idx: 4, keys: ["catalagzi"] },
+      { idx: 5, keys: ["isikveren"] },
+      { idx: 6, keys: ["kazikoy"] },
+      { idx: 7, keys: ["muslu"] },
+      { idx: 8, keys: ["gobu"] },
+      { idx: 9, keys: ["turkali"] },
+      { idx: 10, keys: ["filyos"] },
+      { idx: 11, keys: ["sefercik"] },
+      { idx: 12, keys: ["gokceler"] },
+      { idx: 13, keys: ["derecikoren"] },
+      { idx: 14, keys: ["saltukova"] },
+      { idx: 15, keys: ["havalimani", "havaalani"] },
+      { idx: 16, keys: ["kiremithane"] },
+      { idx: 17, keys: ["akyamac"] },
+      { idx: 18, keys: ["caycuma"] },
+      { idx: 19, keys: ["ahatli"] },
+      { idx: 20, keys: ["kayikcilar"] },
+      { idx: 21, keys: ["bakacakkadi"] },
+      { idx: 22, keys: ["ucburgu"] },
+      { idx: 23, keys: ["gokcebey"] },
+      { idx: 24, keys: ["kayadibi"] },
+      { idx: 25, keys: ["camlaralti"] },
+      { idx: 26, keys: ["ibricak"] },
+      { idx: 27, keys: ["cebeciler"] },
+      { idx: 28, keys: ["yesilvenice"] },
+      { idx: 29, keys: ["kolemen"] },
+      { idx: 30, keys: ["balikisik"] },
+      { idx: 31, keys: ["bolkus", "dolkus"] },
+      { idx: 32, keys: ["pirinclik", "dirinclik"] },
+      { idx: 33, keys: ["karabuk"] }
+    ];
+
+    // Metni ASCII küçük harfe indirger (Türkçe karakter ve ek eşleştirmesini kolaylaştırır)
+    function normTr(str) {
+      return String(str || "")
+        .toLocaleLowerCase("tr-TR")
+        .replace(/ç/g, "c")
+        .replace(/ğ/g, "g")
+        .replace(/ı/g, "i")
+        .replace(/ö/g, "o")
+        .replace(/ş/g, "s")
+        .replace(/ü/g, "u")
+        .replace(/â|î|û/g, (c) => ({ "â": "a", "î": "i", "û": "u" }[c]));
+    }
+
+    function toMinutes(hhmm) {
+      const [h, m] = hhmm.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function formatDuration(mins) {
+      if (mins < 60) return `${mins} dk`;
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return m === 0 ? `${h} sa` : `${h} sa ${m} dk`;
+    }
+
+    // İki istasyon indeksine göre tüm geçerli seferleri döndürür
+    function getTripsBetween(fromIdx, toIdx) {
+      if (fromIdx === toIdx) return [];
+      const isForward = fromIdx < toIdx; // Zonguldak -> Karabük
+      const list = isForward ? TRAINS_ZONGULDAK_TO_KARABUK : TRAINS_KARABUK_TO_ZONGULDAK;
+      const trips = [];
+      for (const train of list) {
+        const dep = train.times[fromIdx];
+        const arr = train.times[toIdx];
+        if (dep && arr) {
+          trips.push({
+            no: train.no,
+            dep,
+            arr,
+            dur: toMinutes(arr) - toMinutes(dep),
+            route: isForward ? "Zonguldak → Karabük" : "Karabük → Zonguldak"
+          });
+        }
+      }
+      return trips.sort((a, b) => toMinutes(a.dep) - toMinutes(b.dep));
+    }
+
+    // Kullanıcı mesajından (ör. "Çaycuma'dan Filyos'a kaçta tren var?") kalkış-varış istasyonlarını yakalar
+    function findTrainScheduleReply(userMessage) {
+      const norm = normTr(userMessage);
+      const mentions = [];
+      for (const item of STATION_ALIASES) {
+        let bestPos = -1;
+        for (const k of item.keys) {
+          const pos = norm.indexOf(k);
+          if (pos !== -1 && (bestPos === -1 || pos < bestPos)) {
+            bestPos = pos;
+          }
+        }
+        if (bestPos !== -1) {
+          mentions.push({ idx: item.idx, pos: bestPos });
+        }
+      }
+      // En az 2 farklı istasyon geçtiyse kesin saat cevabı döndür
+      if (mentions.length < 2) return null;
+
+      mentions.sort((a, b) => a.pos - b.pos);
+      const fromIdx = mentions[0].idx;
+      const toIdx = mentions[1].idx;
+      const fromName = STATIONS[fromIdx];
+      const toName = STATIONS[toIdx];
+      const trips = getTripsBetween(fromIdx, toIdx);
+
+      if (trips.length === 0) {
+        return {
+          text: `${fromName} → ${toName} arasında doğrudan sefer bulunamadı (Pirinçlik/Dirinçlik durağında hiçbir sefer saat almıyor). Farklı bir istasyon çifti deneyebilir veya 'Tren Saatleri' sekmesine bakabilirsiniz.`,
+          badge: "Tren Saatleri",
+          badgeClass: "bg-sky-100 text-sky-800",
+          matched: "sefer yok"
+        };
+      }
+
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const nextTrip = trips.find((t) => toMinutes(t.dep) >= nowMins);
+
+      const lines = trips.map((t) => {
+        const mark = nextTrip && t.no === nextTrip.no ? "  ← sıradaki" : "";
+        return `• ${t.no}: ${t.dep} → ${t.arr} (${formatDuration(t.dur)})${mark}`;
+      });
+
+      const header = `${fromName} → ${toName} (${trips.length} sefer):`;
+      const summary = nextTrip
+        ? `\nŞu anki saate göre en yakın sefer: ${nextTrip.no} (${nextTrip.dep} kalkış, ${nextTrip.arr} varış).`
+        : `\nBugün için bu yönde kalan sefer görünmüyor; ilk sefer yarın ${trips[0].dep}'da (${trips[0].no}).`;
+
+      return {
+        text: `${header}\n${lines.join("\n")}${summary}`,
+        badge: "Canlı Çizelge",
+        badgeClass: "bg-sky-100 text-sky-800",
+        matched: `${fromName}→${toName}`
+      };
+    }
+
+    // ------------------------------------------------------------------
+    // 2) UYGULAMA DURUMU (State) — Tüm veriler tarayıcı belleğinde tutulur
+    // ------------------------------------------------------------------
+    const state = {
+      mode: "rule",          // "rule" (kural tabanlı) veya "llm" (dil modeli)
+      messages: [],          // Ekranda gösterilen mesajlar listesi
+      chatHistory: [],       // Modele gönderilen { role, parts } formatındaki bağlam dizisi
+      lastMatched: "—",      // Son eşleşen anahtar kelime veya mod etiketi
+      contextLimit: 4000,    // Görsel amaçlı örnek bağlam penceresi (jeton)
+      autoSpeak: false,      // Bot yanıtlarını otomatik sesli oku
+      speakingIndex: -1      // Şu an okunan mesajın indeksi (-1 = yok)
+    };
+
+    // ------------------------------------------------------------------
+    // 3) DOM REFERANSLARI — Ekrandaki HTML elemanlarına erişim
+    // ------------------------------------------------------------------
+    const tabChatBtn = document.getElementById("tabChatBtn");
+    const tabScheduleBtn = document.getElementById("tabScheduleBtn");
+    const tabTrackBtn = document.getElementById("tabTrackBtn");
+    const tabCodeBtn = document.getElementById("tabCodeBtn");
+    const viewChat = document.getElementById("viewChat");
+    const viewSchedule = document.getElementById("viewSchedule");
+    const viewTrack = document.getElementById("viewTrack");
+    const viewCode = document.getElementById("viewCode");
+    const fromStationSelect = document.getElementById("fromStationSelect");
+    const toStationSelect = document.getElementById("toStationSelect");
+    const swapStationsBtn = document.getElementById("swapStationsBtn");
+    const scheduleResults = document.getElementById("scheduleResults");
+
+    const modeRuleBtn = document.getElementById("modeRuleBtn");
+    const modeLlmBtn = document.getElementById("modeLlmBtn");
+    const modeBanner = document.getElementById("modeBanner");
+    const clearChatBtn = document.getElementById("clearChatBtn");
+    const voiceToggleBtn = document.getElementById("voiceToggleBtn");
+    const voiceToggleIcon = document.getElementById("voiceToggleIcon");
+    const voiceToggleLabel = document.getElementById("voiceToggleLabel");
+    const stopSpeechBtn = document.getElementById("stopSpeechBtn");
+
+    const messagesContainer = document.getElementById("messagesContainer");
+    const chatForm = document.getElementById("chatForm");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+
+    const statMsgCount = document.getElementById("statMsgCount");
+    const statTokens = document.getElementById("statTokens");
+    const statMatched = document.getElementById("statMatched");
+    const contextBarText = document.getElementById("contextBarText");
+    const contextBarFill = document.getElementById("contextBarFill");
+
+    const systemPromptInput = document.getElementById("systemPromptInput");
+    const tempSlider = document.getElementById("tempSlider");
+    const tempValue = document.getElementById("tempValue");
+    const payloadModeTag = document.getElementById("payloadModeTag");
+    const payloadPreview = document.getElementById("payloadPreview");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const apiStatus = document.getElementById("apiStatus");
+    const toast = document.getElementById("toast");
+
+    // ------------------------------------------------------------------
+    // 4) YARDIMCI FONKSİYONLAR
+    // ------------------------------------------------------------------
+
+    // Bir metnin yaklaşık jeton (token) sayısını tahmin eder.
+    // Gerçekte tokenizer'lar kelimeleri sözlüklerine göre böler; öğretici amaçla ~4 karakter ≈ 1 jeton kullanılır.
+    function estimateTokens(text) {
+      const cleaned = (text || "").trim();
+      if (!cleaned) return 0;
+      return Math.max(1, Math.ceil(cleaned.length / 4));
+    }
+
+    // HTML özel karakterlerini kaçışlı hale getirir (güvenli metin gösterimi için).
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // ------------------------------------------------------------------
+    // 4B) SESLİ YANIT (Web Speech API — Tarayıcı İçi Türkçe TTS)
+    // ------------------------------------------------------------------
+    const supportsSpeech = typeof window !== "undefined" && "speechSynthesis" in window;
+
+    // Sesli okumanın daha doğal olması için madde işaretleri ve okları temizler
+    function cleanTextForSpeech(text) {
+      return String(text || "")
+        .replace(/•/g, ". ")
+        .replace(/→/g, " ile ")
+        .replace(/←\s*sıradaki/gi, ", sıradaki sefer")
+        .replace(/↔/g, " ve ")
+        .replace(/&/g, " ve ")
+        .replace(/\n+/g, ". ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    // Tarayıcıda Türkçe (tr-TR) ses varsa onu seçer
+    function pickTurkishVoice() {
+      if (!supportsSpeech) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      return (
+        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("tr")) ||
+        null
+      );
+    }
+
+    function updateVoiceUi() {
+      if (state.autoSpeak) {
+        voiceToggleBtn.className = "text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition flex items-center gap-1";
+        voiceToggleBtn.setAttribute("aria-pressed", "true");
+        voiceToggleIcon.textContent = "🔊";
+        voiceToggleLabel.textContent = "Sesli: Açık";
+      } else {
+        voiceToggleBtn.className = "text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700 transition flex items-center gap-1";
+        voiceToggleBtn.setAttribute("aria-pressed", "false");
+        voiceToggleIcon.textContent = "🔇";
+        voiceToggleLabel.textContent = "Sesli: Kapalı";
+      }
+      stopSpeechBtn.classList.toggle("hidden", state.speakingIndex === -1);
+    }
+
+    function stopSpeaking() {
+      if (supportsSpeech) {
+        window.speechSynthesis.cancel();
+      }
+      state.speakingIndex = -1;
+      updateVoiceUi();
+      renderMessages();
+    }
+
+    function speakText(rawText, msgIndex = -1) {
+      if (!supportsSpeech) {
+        showToast("Tarayıcınız sesli okumayı desteklemiyor");
+        return;
+      }
+
+      // Aynı mesaj zaten okunuyorsa durdur
+      if (msgIndex !== -1 && state.speakingIndex === msgIndex) {
+        stopSpeaking();
+        return;
+      }
+
+      const cleaned = cleanTextForSpeech(rawText);
+      if (!cleaned) return;
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(cleaned);
+      utterance.lang = "tr-TR";
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+
+      const trVoice = pickTurkishVoice();
+      if (trVoice) utterance.voice = trVoice;
+
+      state.speakingIndex = msgIndex;
+      updateVoiceUi();
+      renderMessages();
+
+      utterance.onend = () => {
+        if (state.speakingIndex === msgIndex) {
+          state.speakingIndex = -1;
+          updateVoiceUi();
+          renderMessages();
+        }
+      };
+      utterance.onerror = () => {
+        state.speakingIndex = -1;
+        updateVoiceUi();
+        renderMessages();
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // Sayfa içi kısa bildirim (alert yerine)
+    let toastTimer = null;
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.remove("opacity-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0");
+      }, 1800);
+    }
+
+    // ------------------------------------------------------------------
+    // 5) BOT MOTORU 1: KURAL TABANLI EŞLEŞTİRME
+    // ------------------------------------------------------------------
+    function ruleBasedReply(userMessage) {
+      // 0) İki istasyon adı geçiyorsa kesin çizelgeden anında cevap ver
+      const scheduleHit = findTrainScheduleReply(userMessage);
+      if (scheduleHit) return scheduleHit;
+
+      // Türkçe karakterlere uygun şekilde küçük harfe çevir (I/İ sorunu olmaması için)
+      const normalized = userMessage.toLocaleLowerCase("tr-TR");
+
+      for (const rule of RULES) {
+        const hit = rule.keywords.find((kw) => normalized.includes(kw));
+        if (hit) {
+          return {
+            text: rule.reply,
+            badge: "Kural eşleşti",
+            badgeClass: "bg-emerald-100 text-emerald-800",
+            matched: hit
+          };
+        }
+      }
+
+      // Hiçbir anahtar kelime bulunamazsa sabit yedek yanıt döner
+      return {
+        text: "Bu mesajda tanımlı bir anahtar kelime bulamadım. Gecikme tazminatı, bisiklet, evcil hayvan, sıvı sınırı, çocuk/öğretmen/personel indirimi, usulsüz kullanım veya 1 Ocak 2027 yazmayı deneyebilirsin.",
+        badge: "Yedek yanıt",
+        badgeClass: "bg-amber-100 text-amber-800",
+        matched: "yok"
+      };
+    }
+
+    // ------------------------------------------------------------------
+    // 6) BOT MOTORU 2A: DİL MODELİ SİMÜLASYONU (API anahtarsız deneme için)
+    // ------------------------------------------------------------------
+    // Gerçek bir LLM gibi sistem talimatına, sıcaklığa (temperature) ve geçmişe (bağlam) bakar.
+    function simulatedLlmReply(userMessage, history, systemPrompt, temperature) {
+      const lower = userMessage.toLocaleLowerCase("tr-TR");
+      const sysLower = systemPrompt.toLocaleLowerCase("tr-TR");
+
+      // Bağlam (geçmiş) taraması: Önceki kullanıcı mesajlarında "adım X" geçti mi?
+      let rememberedName = null;
+      for (const entry of history) {
+        if (entry.role === "user") {
+          const m = entry.parts[0].text.match(/adım\s+([a-zçğıöşüA-ZÇĞİÖŞÜ]+)/i);
+          if (m && !["ne", "neydi", "nedir"].includes(m[1].toLocaleLowerCase("tr-TR"))) {
+            rememberedName = m[1];
+          }
+        }
+      }
+
+      // Sistem talimatında korsan/komik gibi basit bir kişilik ipucu var mı?
+      const isPirate = sysLower.includes("korsan");
+
+      let text = "";
+      let badge = "LLM Simülasyonu";
+      let matched = "bağlam+istem";
+
+      // 0) İki istasyon adı geçiyorsa kesin çizelgeden (sıfır uydurma ile) anında cevap ver
+      const scheduleHit = findTrainScheduleReply(userMessage);
+      if (scheduleHit) return scheduleHit;
+
+      // 1) Kullanıcı ismini soruyorsa bağlamdan bulup yanıtlar
+      if (lower.includes("adım ne") || lower.includes("ismim ne")) {
+        if (rememberedName) {
+          text = `Sohbet geçmişimizden görüyorum: Adın ${rememberedName}. Her yeni mesajda önceki mesajlar modele yeniden gönderildiği için bunu hatırlayabiliyorum.`;
+          matched = "bağlam: isim";
+        } else {
+          text = "Önceki mesajlarda adını henüz söylemedin. Bana önce 'Adım Deniz' gibi bir mesaj yazıp tekrar sorabilirsin.";
+          matched = "bağlam: boş";
+        }
+      }
+      // 2) Kullanıcı ismini söylüyorsa
+      else if (lower.match(/adım\s+[a-zçğıöşü]+/i)) {
+        text = rememberedName
+          ? `Memnun oldum ${rememberedName}! Şimdi 'Adım neydi?' diye sorarak bağlamın (sohbet geçmişinin) nasıl taşındığını test edebilirsin.`
+          : "Memnun oldum! Adını sohbet geçmişinde tutuyorum.";
+        matched = "bağlam kaydedildi";
+      }
+      // 3) Bilinmeyen / uydurma (halüsinasyon) test sorusu
+      else if (lower.includes("mars") && lower.includes("kafe")) {
+        if (temperature >= 0.7) {
+          text = "Mars'ın Olympus Mons eteklerinde 14 adet kafe olduğu söyleniyor. (Dikkat: Temperature yüksek olduğu için model güvenle bilgi uydurdu! Gerçekte Mars'ta kafe yok.)";
+          badge = "Halüsinasyon Örneği";
+          matched = "yüksek temp";
+        } else {
+          text = "Mars'ta bilinen herhangi bir kafe yok. Sistem talimatı ve düşük temperature değeri sayesinde uydurma riskini azalttım.";
+          matched = "dürüst yanıt";
+        }
+      }
+      // 4) TCDD Taşımacılık bilgi kaynağından (mini-RAG) yanıt üret
+      else if (
+        RULES.some((r) =>
+          !["merhaba", "yapay zeka", "jeton", "bağlam", "yardım", "teşekkür"].includes(r.keywords[0]) &&
+          r.keywords.some((kw) => lower.includes(kw))
+        )
+      ) {
+        const hitRule = RULES.find((r) =>
+          !["merhaba", "yapay zeka", "jeton", "bağlam", "yardım", "teşekkür"].includes(r.keywords[0]) &&
+          r.keywords.some((kw) => lower.includes(kw))
+        );
+        text = hitRule.reply;
+        badge = "LLM + Bilgi Kaynağı";
+        matched = "TCDD RAG";
+      }
+      // 5) Yapay zeka sorusu
+      else if (lower.includes("yapay zeka") || lower.includes("dil modeli") || lower.includes("llm")) {
+        text = temperature >= 0.7
+          ? "Büyük dil modelleri, trilyonlarca kelime arasındaki gizli ritimleri yakalayan birer dijital tahmin ustası gibidir; her adımda bir sonraki jetonu hesaplarlar."
+          : "Dil modeli, eğitim verisindeki kalıplara göre bir sonraki jetonu olasılıkla seçen bir yapay zeka modelidir.";
+        matched = "LLM kavramı";
+      }
+      // 5) Selamlama
+      else if (lower.includes("merhaba") || lower.includes("selam")) {
+        text = rememberedName
+          ? `Merhaba ${rememberedName}! LLM modundayım. İstersen sağdan sistem talimatını veya yaratıcılık (temperature) ayarını değiştirip farkı dene.`
+          : "Merhaba! LLM modundayım. Sağdaki panelden sistem talimatını ve JSON isteğini izleyebilirsin.";
+        matched = "LLM selam";
+      }
+      // 6) Genel yanıt
+      else {
+        text = `Mesajını aldım (yaklaşık ${estimateTokens(userMessage)} jeton). Gerçek bir API bağlandığında bu mesaj, yukarıdaki ${history.length} mesajlık geçmiş ve sistem talimatıyla birlikte modele gönderilirdi.`;
+        matched = "genel yanıt";
+      }
+
+      if (isPirate) {
+        text = "Ahoy kaptan! " + text;
+      }
+
+      return {
+        text,
+        badge,
+        badgeClass: badge === "Halüsinasyon Örneği"
+          ? "bg-rose-100 text-rose-800"
+          : "bg-indigo-100 text-indigo-800",
+        matched
+      };
+    }
+
+    // ------------------------------------------------------------------
+    // 7) BOT MOTORU 2B: GERÇEK GEMINI API BAĞLANTISI (İsteğe bağlı)
+    // ------------------------------------------------------------------
+    async function callLiveGeminiApi({ systemInstruction, history, temperature, apiKey }) {
+      const url =
+        "https://generativelanguage.googleapis.com/v1beta/models/" +
+        "gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey);
+
+      const payload = {
+        systemInstruction: {
+          parts: [{ text: systemInstruction }]
+        },
+        contents: history,
+        generationConfig: {
+          temperature: temperature
+        }
+      };
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} — API anahtarınızı veya bağlantınızı kontrol edin.`);
+      }
+
+      const data = await res.json();
+      const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!replyText) {
+        throw new Error("Modelden boş yanıt döndü.");
+      }
+
+      return {
+        text: replyText,
+        badge: "Canlı Gemini API",
+        badgeClass: "bg-violet-100 text-violet-800",
+        matched: "canlı API"
+      };
+    }
+
+    // ------------------------------------------------------------------
+    // 8) ARAYÜZ GÜNCELLEME FONKSİYONLARI (Render)
+    // ------------------------------------------------------------------
+    function renderMessages() {
+      if (state.messages.length === 0) {
+        messagesContainer.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center px-6 text-slate-400">
+            <div class="text-sm font-medium text-slate-500 mb-1">Henüz mesaj yok</div>
+            <p class="text-xs max-w-xs">
+              Alttaki hızlı deneme düğmelerinden birine tıklayın veya kendi mesajınızı yazın.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      messagesContainer.innerHTML = state.messages
+        .map((msg, idx) => {
+          const isUser = msg.role === "user";
+          const tokens = estimateTokens(msg.text);
+          if (isUser) {
+            return `
+              <div class="flex justify-end">
+                <div class="max-w-[82%] space-y-1">
+                  <div class="bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-sm shadow-sm leading-relaxed">
+                    ${escapeHtml(msg.text)}
+                  </div>
+                  <div class="text-[10px] text-slate-400 text-right pr-1">Sen · ~${tokens} jeton</div>
+                </div>
+              </div>
+            `;
+          }
+
+          return `
+            <div class="flex justify-start">
+              <div class="max-w-[85%] space-y-1">
+                <div class="bg-slate-100 text-slate-800 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-sm border border-slate-200/80 leading-relaxed whitespace-pre-wrap">${escapeHtml(msg.text)}</div>
+                <div class="flex items-center gap-2 pl-1 flex-wrap">
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${msg.badgeClass || "bg-slate-100 text-slate-600"}">
+                    ${escapeHtml(msg.badge || "Bot")}
+                  </span>
+                  <button
+                    type="button"
+                    data-speak-idx="${idx}"
+                    class="speak-msg-btn text-[10px] font-medium px-2 py-0.5 rounded-full border transition ${
+                      state.speakingIndex === idx
+                        ? "bg-indigo-600 border-indigo-600 text-white"
+                        : "bg-white border-slate-200 text-slate-600 hover:border-indigo-300 hover:text-indigo-700"
+                    }"
+                  >
+                    ${state.speakingIndex === idx ? "■ Durdur" : "🔊 Dinle"}
+                  </button>
+                  <span class="text-[10px] text-slate-400">~${tokens} jeton</span>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    function renderInspector() {
+      const msgCount = state.messages.length;
+      const sysText = state.mode === "llm" ? (systemPromptInput.value + "\n" + TCDD_KNOWLEDGE_BASE) : "";
+      const messageTokens = state.messages.reduce((sum, m) => sum + estimateTokens(m.text), 0);
+      const totalTokens = messageTokens + estimateTokens(sysText);
+
+      statMsgCount.textContent = String(msgCount);
+      statTokens.textContent = String(totalTokens);
+      statMatched.textContent = state.lastMatched;
+
+      const pct = Math.min(100, Math.round((totalTokens / state.contextLimit) * 100));
+      contextBarText.textContent = `${totalTokens} / ${state.contextLimit} jeton`;
+      contextBarFill.style.width = `${pct}%`;
+      contextBarFill.className = `h-full transition-all duration-300 ${
+        pct > 80 ? "bg-rose-500" : pct > 50 ? "bg-amber-500" : "bg-indigo-500"
+      }`;
+
+      // Payload JSON önizlemesi: Kural tabanlı mod ile LLM modu arasındaki farkı net gösterir
+      if (state.mode === "rule") {
+        payloadModeTag.textContent = "rule-based";
+        const lastUserMsg = [...state.messages].reverse().find((m) => m.role === "user");
+        payloadPreview.textContent = JSON.stringify(
+          {
+            mode: "rule-based",
+            input: lastUserMsg ? lastUserMsg.text : "",
+            contextCarried: false,
+            note: "Önceki mesajlar kullanılmaz; yalnızca anahtar kelime aranır."
+          },
+          null,
+          2
+        );
+      } else {
+        payloadModeTag.textContent = apiKeyInput.value.trim() ? "live-api" : "llm-sim";
+        payloadPreview.textContent = JSON.stringify(
+          {
+            systemInstruction: {
+              parts: [{ text: systemPromptInput.value.trim() + "\n\n[+ TCDD_KNOWLEDGE_BASE (~" + estimateTokens(TCDD_KNOWLEDGE_BASE) + " jeton)]" }]
+            },
+            contents: state.chatHistory.slice(-6), // Okunabilirlik için son 6 tur gösterilir
+            generationConfig: {
+              temperature: Number(tempSlider.value)
+            }
+          },
+          null,
+          2
+        );
+      }
+    }
+
+    function updateModeUi() {
+      if (state.mode === "rule") {
+        modeRuleBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-emerald-700 shadow-sm";
+        modeLlmBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900";
+        modeBanner.className = "px-4 py-2 text-xs bg-emerald-50 text-emerald-800 border-b border-emerald-100";
+        modeBanner.innerHTML = "<strong>Kural tabanlı mod aktif:</strong> Bot yalnızca <code class='font-mono bg-emerald-100 px-1 rounded'>RULES</code> listesindeki anahtar kelimeleri arar. Önceki mesajları hatırlamaz.";
+      } else {
+        modeLlmBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-indigo-700 shadow-sm";
+        modeRuleBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900";
+        modeBanner.className = "px-4 py-2 text-xs bg-indigo-50 text-indigo-800 border-b border-indigo-100";
+        modeBanner.innerHTML = "<strong>Dil modeli (LLM) modu aktif:</strong> Sistem talimatı, yaratıcılık ayarı ve <strong>tüm sohbet geçmişi</strong> her istekte modele gider.";
+      }
+      renderInspector();
+    }
+
+    function switchTab(target) {
+      const showChat = target === "chat";
+      const showSchedule = target === "schedule";
+      const showTrack = target === "track";
+      const showCode = target === "code";
+
+      viewChat.classList.toggle("hidden", !showChat);
+      viewSchedule.classList.toggle("hidden", !showSchedule);
+      viewTrack.classList.toggle("hidden", !showTrack);
+      viewCode.classList.toggle("hidden", !showCode);
+
+      const activeCls = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-white text-[#0f2952] shadow-sm";
+      const idleCls = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition text-blue-100 hover:text-white";
+
+      tabChatBtn.className = showChat ? activeCls : idleCls;
+      tabScheduleBtn.className = showSchedule ? activeCls : idleCls;
+      tabTrackBtn.className = showTrack ? activeCls : idleCls;
+      tabCodeBtn.className = showCode
+        ? "text-white font-semibold underline underline-offset-2 transition"
+        : "text-blue-100 hover:text-white underline underline-offset-2 transition";
+
+      tabChatBtn.setAttribute("aria-selected", String(showChat));
+      tabScheduleBtn.setAttribute("aria-selected", String(showSchedule));
+      tabTrackBtn.setAttribute("aria-selected", String(showTrack));
+      tabCodeBtn.setAttribute("aria-selected", String(showCode));
+
+      if (showTrack) renderTrackView();
+    }
+
+    function initScheduleTab() {
+      const optionsHtml = STATIONS.map((name, idx) => `<option value="${idx}">${name}</option>`).join("");
+      fromStationSelect.innerHTML = optionsHtml;
+      toStationSelect.innerHTML = optionsHtml;
+      fromStationSelect.value = "0";  // Zonguldak
+      toStationSelect.value = "33";   // Karabük
+      renderScheduleResults();
+    }
+
+    function renderScheduleResults() {
+      const fromIdx = Number(fromStationSelect.value);
+      const toIdx = Number(toStationSelect.value);
+      if (fromIdx === toIdx) {
+        scheduleResults.innerHTML = `<div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-500 text-center">Lütfen farklı bir kalkış ve varış istasyonu seçin.</div>`;
+        return;
+      }
+
+      const trips = getTripsBetween(fromIdx, toIdx);
+      if (trips.length === 0) {
+        scheduleResults.innerHTML = `<div class="rounded-xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-800 text-center"><strong>${STATIONS[fromIdx]} → ${STATIONS[toIdx]}</strong> arasında doğrudan sefer bulunamadı.</div>`;
+        return;
+      }
+
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const nextTrip = trips.find((t) => toMinutes(t.dep) >= nowMins);
+
+      scheduleResults.innerHTML = `
+        <div class="text-xs text-slate-500 mb-2">
+          <strong>${STATIONS[fromIdx]} → ${STATIONS[toIdx]}</strong> güzergâhında <strong>${trips.length}</strong> uygun sefer bulundu.
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          ${trips.map((t) => {
+            const isNext = nextTrip && t.no === nextTrip.no;
+            return `
+              <div class="rounded-xl border p-3.5 transition ${isNext ? "bg-indigo-50 border-indigo-300 ring-1 ring-indigo-200" : "bg-slate-50 border-slate-200"}">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${t.no}</span>
+                  ${isNext ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-indigo-600 text-white">Sıradaki</span>' : `<span class="text-[10px] text-slate-400">${formatDuration(t.dur)}</span>`}
+                </div>
+                <div class="flex items-baseline gap-2 font-mono">
+                  <span class="text-lg font-bold text-slate-900">${t.dep}</span>
+                  <span class="text-xs text-slate-400">→</span>
+                  <span class="text-base font-semibold text-slate-700">${t.arr}</span>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-1">${formatDuration(t.dur)} yolculuk</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    // ------------------------------------------------------------------
+    // 9) MESAJ GÖNDERME AKIŞI
+    // ------------------------------------------------------------------
+    async function handleSendMessage(rawText) {
+      const text = rawText.trim();
+      if (!text) return;
+
+      // 1) Kullanıcı mesajını hem ekrana hem de API formatındaki geçmişe ekle
+      state.messages.push({ role: "user", text });
+      state.chatHistory.push({ role: "user", parts: [{ text }] });
+      userInput.value = "";
+      renderMessages();
+      renderInspector();
+
+      // 2) Seçili moda göre yanıt üret
+      sendBtn.disabled = true;
+      sendBtn.textContent = "...";
+
+      let botResult;
+      try {
+        if (state.mode === "rule") {
+          botResult = ruleBasedReply(text);
+        } else {
+          const apiKey = apiKeyInput.value.trim();
+          if (apiKey) {
+            botResult = await callLiveGeminiApi({
+              systemInstruction: systemPromptInput.value.trim() + "\n\n" + TCDD_KNOWLEDGE_BASE,
+              history: state.chatHistory,
+              temperature: Number(tempSlider.value),
+              apiKey
+            });
+          } else {
+            botResult = simulatedLlmReply(
+              text,
+              state.chatHistory,
+              systemPromptInput.value.trim(),
+              Number(tempSlider.value)
+            );
+          }
+        }
+      } catch (err) {
+        botResult = {
+          text: `Canlı API isteği başarısız oldu (${err.message}). Simülasyona dönmek için API anahtarı alanını boş bırakabilirsiniz.`,
+          badge: "API Hatası",
+          badgeClass: "bg-rose-100 text-rose-800",
+          matched: "hata"
+        };
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Gönder";
+      }
+
+      // 3) Bot yanıtını ekrana ve geçmişe ekle (bir sonraki turda bağlam olarak taşınması için)
+      state.messages.push({
+        role: "model",
+        text: botResult.text,
+        badge: botResult.badge,
+        badgeClass: botResult.badgeClass
+      });
+      state.chatHistory.push({ role: "model", parts: [{ text: botResult.text }] });
+      state.lastMatched = botResult.matched;
+
+      const newBotIdx = state.messages.length - 1;
+      renderMessages();
+      renderInspector();
+
+      if (state.autoSpeak) {
+        speakText(botResult.text, newBotIdx);
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 10) OLAY DİNLEYİCİLERİ (Event Listeners)
+    // ------------------------------------------------------------------
+    tabChatBtn.addEventListener("click", () => switchTab("chat"));
+    tabScheduleBtn.addEventListener("click", () => switchTab("schedule"));
+    tabCodeBtn.addEventListener("click", () => switchTab("code"));
+    fromStationSelect.addEventListener("change", renderScheduleResults);
+    toStationSelect.addEventListener("change", renderScheduleResults);
+    swapStationsBtn.addEventListener("click", () => {
+      const tmp = fromStationSelect.value;
+      fromStationSelect.value = toStationSelect.value;
+      toStationSelect.value = tmp;
+      renderScheduleResults();
+    });
+
+    modeRuleBtn.addEventListener("click", () => {
+      state.mode = "rule";
+      updateModeUi();
+    });
+
+    modeLlmBtn.addEventListener("click", () => {
+      state.mode = "llm";
+      updateModeUi();
+    });
+
+    clearChatBtn.addEventListener("click", () => {
+      stopSpeaking();
+      state.messages = [];
+      state.chatHistory = [];
+      state.lastMatched = "—";
+      renderMessages();
+      renderInspector();
+      showToast("Sohbet temizlendi");
+    });
+
+    voiceToggleBtn.addEventListener("click", () => {
+      if (!supportsSpeech) {
+        showToast("Tarayıcınız sesli okumayı desteklemiyor");
+        return;
+      }
+      state.autoSpeak = !state.autoSpeak;
+      if (!state.autoSpeak) {
+        stopSpeaking();
+      } else {
+        updateVoiceUi();
+        showToast("Otomatik sesli yanıt açıldı");
+      }
+    });
+
+    stopSpeechBtn.addEventListener("click", stopSpeaking);
+
+    // Mesajlardaki "Dinle" düğmeleri için olay delegasyonu
+    messagesContainer.addEventListener("click", (e) => {
+      const btn = e.target.closest(".speak-msg-btn");
+      if (!btn) return;
+      const idx = Number(btn.dataset.speakIdx);
+      const msg = state.messages[idx];
+      if (msg) speakText(msg.text, idx);
+    });
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      handleSendMessage(userInput.value);
+    });
+
+    document.querySelectorAll(".sample-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        handleSendMessage(btn.textContent);
+      });
+    });
+
+    systemPromptInput.addEventListener("input", renderInspector);
+
+    tempSlider.addEventListener("input", () => {
+      tempValue.textContent = Number(tempSlider.value).toFixed(1);
+      renderInspector();
+    });
+
+    apiKeyInput.addEventListener("input", () => {
+      const hasKey = apiKeyInput.value.trim().length > 0;
+      apiStatus.textContent = hasKey
+        ? "Durum: Anahtar girildi. LLM modunda canlı Gemini API çağrısı denenecek."
+        : "Durum: Çevrimdışı simülasyon aktif (anahtar gerekmez).";
+      renderInspector();
+    });
+
+    // Kopyalama butonları (Clipboard API + execCommand yedeği)
+    document.querySelectorAll(".copy-code-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetEl = document.getElementById(btn.dataset.target);
+        if (!targetEl) return;
+        const text = targetEl.innerText;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast("Kod kopyalandı"),
+            () => fallbackCopy(text)
+          );
+        } else {
+          fallbackCopy(text);
+        }
+      });
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Kod kopyalandı");
+      } catch (e) {
+        showToast("Kopyalanamadı");
+      }
+      document.body.removeChild(ta);
+    }
+
+
+    // ------------------------------------------------------------------
+    // 10B) GPS SEFER TAKİBİ & TAHMİNİ VARIŞ (Gerçek + Ara Enterpolasyon)
+    // ------------------------------------------------------------------
+    const ANCHOR_COORDS = {
+      0:  [41.4469, 31.7939], // Zonguldak
+      4:  [41.4992, 31.8747], // Çatalağzı
+      5:  [41.5136, 31.8944], // Işıkveren
+      10: [41.5600, 32.0214], // Filyos
+      14: [41.5194, 32.0936], // Saltukova
+      15: [41.5019, 32.0903], // Havalimanı
+      16: [41.4817, 32.0908], // Kiremithane
+      18: [41.4244, 32.0953], // Çaycuma
+      23: [41.3069, 32.1389], // Gökçebey
+      28: [41.2056, 32.3192], // Yeşilvenice
+      30: [41.1986, 32.3906], // Balıkısık
+      33: [41.1958, 32.6103]  // Karabük
+    };
+
+    const STATION_COORDS = (() => {
+      const anchorIdxs = Object.keys(ANCHOR_COORDS).map(Number).sort((a, b) => a - b);
+      const out = [];
+      for (let i = 0; i < STATIONS.length; i++) {
+        if (ANCHOR_COORDS[i]) {
+          out.push(ANCHOR_COORDS[i]);
+        } else {
+          const prev = [...anchorIdxs].reverse().find((a) => a < i);
+          const next = anchorIdxs.find((a) => a > i);
+          const ratio = (i - prev) / (next - prev);
+          const [lat1, lon1] = ANCHOR_COORDS[prev];
+          const [lat2, lon2] = ANCHOR_COORDS[next];
+          out.push([
+            Number((lat1 + (lat2 - lat1) * ratio).toFixed(5)),
+            Number((lon1 + (lon2 - lon1) * ratio).toFixed(5))
+          ]);
+        }
+      }
+      return out;
+    })();
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function addMinutesHHMM(hhmm, delta) {
+      let total = toMinutes(hhmm) + delta;
+      total = ((total % 1440) + 1440) % 1440;
+      const h = Math.floor(total / 60);
+      const m = total % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    const ALL_TRAINS = [
+      ...TRAINS_ZONGULDAK_TO_KARABUK.map((t) => ({ ...t, dir: "fwd" })),
+      ...TRAINS_KARABUK_TO_ZONGULDAK.map((t) => ({ ...t, dir: "rev" }))
+    ];
+
+    const trackState = {
+      trainNo: "22642",
+      delayMin: 0,
+      watchId: null,
+      gpsActive: false,
+      simTimer: null,
+      simPosIndex: 0,
+      pos: null,
+      gpsError: null
+    };
+
+    const trackTrainSelect = document.getElementById("trackTrainSelect");
+    const gpsStatusBadge = document.getElementById("gpsStatusBadge");
+    const gpsToggleBtn = document.getElementById("gpsToggleBtn");
+    const gpsToggleLabel = document.getElementById("gpsToggleLabel");
+    const gpsSimBtn = document.getElementById("gpsSimBtn");
+    const trackNextStop = document.getElementById("trackNextStop");
+    const trackNextEta = document.getElementById("trackNextEta");
+    const trackNearestStop = document.getElementById("trackNearestStop");
+    const trackNearestDist = document.getElementById("trackNearestDist");
+    const trackSpeed = document.getElementById("trackSpeed");
+    const trackAccuracy = document.getElementById("trackAccuracy");
+    const trackFinalEta = document.getElementById("trackFinalEta");
+    const trackFinalName = document.getElementById("trackFinalName");
+    const trackTimelineTitle = document.getElementById("trackTimelineTitle");
+    const trackProgressText = document.getElementById("trackProgressText");
+    const trackProgressBar = document.getElementById("trackProgressBar");
+    const trackTimeline = document.getElementById("trackTimeline");
+
+    function getOrderedStops(train) {
+      const idxs = train.dir === "fwd"
+        ? STATIONS.map((_, i) => i)
+        : STATIONS.map((_, i) => STATIONS.length - 1 - i);
+      return idxs
+        .filter((i) => Boolean(train.times[i]))
+        .map((i) => ({
+          idx: i,
+          name: STATIONS[i],
+          sched: train.times[i],
+          adj: addMinutesHHMM(train.times[i], trackState.delayMin),
+          coord: STATION_COORDS[i]
+        }));
+    }
+
+    function initTrackTab() {
+      trackTrainSelect.innerHTML = ALL_TRAINS.map((t) => {
+        const stops = getOrderedStops(t);
+        const label = `${t.no} · ${stops[0].name} → ${stops[stops.length - 1].name} (${stops[0].sched})`;
+        return `<option value="${t.no}">${escapeHtml(label)}</option>`;
+      }).join("");
+
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const active = ALL_TRAINS.find((t) => {
+        const stops = getOrderedStops(t);
+        const startM = toMinutes(stops[0].sched);
+        const endM = toMinutes(stops[stops.length - 1].sched);
+        return nowMins >= startM && nowMins <= endM;
+      }) || ALL_TRAINS.find((t) => toMinutes(getOrderedStops(t)[0].sched) >= nowMins) || ALL_TRAINS[0];
+
+      trackState.trainNo = active.no;
+      trackTrainSelect.value = active.no;
+      renderTrackView();
+    }
+
+    function stopGps() {
+      if (trackState.watchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(trackState.watchId);
+      }
+      trackState.watchId = null;
+      trackState.gpsActive = false;
+      gpsToggleLabel.textContent = "Canlı GPS Başlat";
+      gpsToggleBtn.className = "w-full py-2.5 px-3 rounded-xl bg-[#0f2952] hover:bg-[#163970] text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5";
+    }
+
+    function stopSimulation() {
+      if (trackState.simTimer) {
+        clearInterval(trackState.simTimer);
+        trackState.simTimer = null;
+      }
+      gpsSimBtn.textContent = "▶ Önizleme (Simüle Et)";
+    }
+
+    function toggleGps() {
+      stopSimulation();
+      if (trackState.gpsActive) {
+        stopGps();
+        trackState.pos = null;
+        trackState.gpsError = null;
+        renderTrackView();
+        return;
+      }
+      if (!navigator.geolocation) {
+        trackState.gpsError = "Tarayıcı konum özelliğini desteklemiyor.";
+        renderTrackView();
+        return;
+      }
+
+      trackState.gpsActive = true;
+      trackState.gpsError = null;
+      gpsToggleLabel.textContent = "GPS'i Durdur";
+      gpsToggleBtn.className = "w-full py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5";
+      gpsStatusBadge.textContent = "GPS aranıyor...";
+      gpsStatusBadge.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800";
+
+      trackState.watchId = navigator.geolocation.watchPosition(
+        (p) => {
+          const speedMs = p.coords.speed;
+          trackState.pos = {
+            lat: p.coords.latitude,
+            lon: p.coords.longitude,
+            speedKmh: speedMs !== null && !Number.isNaN(speedMs) && speedMs >= 0 ? Math.round(speedMs * 3.6) : null,
+            accuracyM: Math.round(p.coords.accuracy || 0),
+            simulated: false
+          };
+          trackState.gpsError = null;
+          renderTrackView();
+        },
+        (err) => {
+          trackState.gpsError = err.code === 1
+            ? "Konum izni reddedildi — tarife modu aktif."
+            : "GPS sinyali alınamadı (tünel/kapalı alan) — tarife modu aktif.";
+          renderTrackView();
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 12000 }
+      );
+    }
+
+    function toggleSimulation() {
+      stopGps();
+      if (trackState.simTimer) {
+        stopSimulation();
+        trackState.pos = null;
+        renderTrackView();
+        return;
+      }
+      const train = ALL_TRAINS.find((t) => t.no === trackState.trainNo) || ALL_TRAINS[0];
+      const stops = getOrderedStops(train);
+      trackState.simPosIndex = 0;
+      gpsSimBtn.textContent = "■ Simülasyonu Durdur";
+
+      const step = () => {
+        const s = stops[trackState.simPosIndex];
+        trackState.pos = {
+          lat: s.coord[0],
+          lon: s.coord[1],
+          speedKmh: 62,
+          accuracyM: 12,
+          simulated: true
+        };
+        renderTrackView();
+        trackState.simPosIndex = (trackState.simPosIndex + 1) % stops.length;
+      };
+      step();
+      trackState.simTimer = setInterval(step, 2200);
+    }
+
+    function renderTrackView() {
+      const train = ALL_TRAINS.find((t) => t.no === trackState.trainNo) || ALL_TRAINS[0];
+      const stops = getOrderedStops(train);
+      const lastStop = stops[stops.length - 1];
+
+      trackTimelineTitle.textContent = `${train.no} Seferi · ${stops[0].name} → ${lastStop.name}`;
+      trackFinalEta.textContent = lastStop.adj;
+      trackFinalName.textContent = lastStop.name + (trackState.delayMin !== 0 ? ` (${trackState.delayMin > 0 ? "+" : ""}${trackState.delayMin} dk)` : "");
+
+      let currentPosIdx = -1;
+      let nearestInfo = null;
+
+      if (trackState.pos) {
+        let bestI = 0;
+        let bestKm = Infinity;
+        stops.forEach((s, i) => {
+          const d = haversineKm(trackState.pos.lat, trackState.pos.lon, s.coord[0], s.coord[1]);
+          if (d < bestKm) {
+            bestKm = d;
+            bestI = i;
+          }
+        });
+        currentPosIdx = bestI;
+        nearestInfo = { name: stops[bestI].name, km: bestKm };
+
+        if (trackState.pos.simulated) {
+          gpsStatusBadge.textContent = "Önizleme (Simüle GPS)";
+          gpsStatusBadge.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800";
+        } else {
+          gpsStatusBadge.textContent = `Canlı GPS (±${trackState.pos.accuracyM} m)`;
+          gpsStatusBadge.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800";
+        }
+
+        trackNearestStop.textContent = nearestInfo.name;
+        trackNearestDist.textContent = `${nearestInfo.km.toFixed(1)} km uzaklıkta`;
+        trackSpeed.textContent = trackState.pos.speedKmh !== null ? `${trackState.pos.speedKmh} km/s` : "—";
+        trackAccuracy.textContent = trackState.pos.simulated ? "Simülasyon hızı" : `Doğruluk ±${trackState.pos.accuracyM} m`;
+      } else {
+        if (trackState.gpsError) {
+          gpsStatusBadge.textContent = trackState.gpsError;
+          gpsStatusBadge.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800";
+        } else if (!trackState.gpsActive) {
+          gpsStatusBadge.textContent = "Tarife modu";
+          gpsStatusBadge.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600";
+        }
+        const now = new Date();
+        const nowMins = now.getHours() * 60 + now.getMinutes();
+        const nextIdxByTime = stops.findIndex((s) => toMinutes(s.adj) >= nowMins);
+        currentPosIdx = nextIdxByTime === -1 ? stops.length - 1 : Math.max(0, nextIdxByTime - 1);
+        trackNearestStop.textContent = "GPS kapalı";
+        trackNearestDist.textContent = "Tarife saatine göre";
+        trackSpeed.textContent = "—";
+        trackAccuracy.textContent = "Canlı GPS'i başlatın";
+      }
+
+      const nextStopIdx = trackState.pos
+        ? Math.min(stops.length - 1, currentPosIdx + (nearestInfo && nearestInfo.km < 0.8 ? 1 : 0))
+        : (() => {
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            const idx = stops.findIndex((s) => toMinutes(s.adj) >= nowMins);
+            return idx === -1 ? stops.length - 1 : idx;
+          })();
+
+      const nextStop = stops[nextStopIdx];
+      trackNextStop.textContent = nextStop.name;
+
+      if (trackState.pos) {
+        const distToNext = haversineKm(trackState.pos.lat, trackState.pos.lon, nextStop.coord[0], nextStop.coord[1]);
+        const spd = trackState.pos.speedKmh && trackState.pos.speedKmh >= 10 ? trackState.pos.speedKmh : 55;
+        const etaMin = Math.max(1, Math.round((distToNext / spd) * 60));
+        trackNextEta.textContent = `${distToNext.toFixed(1)} km · ~${etaMin} dk (${nextStop.adj})`;
+      } else {
+        const now = new Date();
+        const nowMins = now.getHours() * 60 + now.getMinutes();
+        const diff = toMinutes(nextStop.adj) - nowMins;
+        trackNextEta.textContent = diff > 0
+          ? `${nextStop.adj} (${diff} dk kaldı)`
+          : diff === 0
+            ? `${nextStop.adj} (şimdi)`
+            : `${nextStop.adj} (tamamlandı)`;
+      }
+
+      const progressPct = Math.round(((currentPosIdx + 1) / stops.length) * 100);
+      trackProgressText.textContent = `${currentPosIdx + 1} / ${stops.length} durak`;
+      trackProgressBar.style.width = `${progressPct}%`;
+
+      trackTimeline.innerHTML = stops.map((s, i) => {
+        const isCurrent = i === currentPosIdx;
+        const isNext = i === nextStopIdx && nextStopIdx !== currentPosIdx;
+        const isPast = i < currentPosIdx;
+
+        const dotCls = isCurrent
+          ? "bg-red-600 ring-4 ring-red-100"
+          : isNext
+            ? "bg-[#0f2952] ring-4 ring-blue-100"
+            : isPast
+              ? "bg-emerald-500"
+              : "bg-slate-300";
+
+        const rowCls = isCurrent
+          ? "bg-red-50/70 rounded-xl px-2.5"
+          : isNext
+            ? "bg-blue-50/60 rounded-xl px-2.5"
+            : "";
+
+        return `
+          <div class="py-2.5 flex items-center justify-between gap-3 ${rowCls}">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-3 h-3 rounded-full shrink-0 ${dotCls}"></span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold truncate ${isPast ? "text-slate-400" : "text-slate-900"}">
+                  ${escapeHtml(s.name)}
+                  ${isCurrent ? '<span class="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-600 text-white">BURADA</span>' : ""}
+                  ${isNext ? '<span class="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#0f2952] text-white">SIRADAKİ</span>' : ""}
+                </div>
+              </div>
+            </div>
+            <div class="text-right shrink-0 font-mono">
+              <div class="text-sm font-bold ${isPast ? "text-slate-400 line-through" : "text-[#0f2952]"}">${s.adj}</div>
+              ${trackState.delayMin !== 0 ? `<div class="text-[10px] text-slate-400">tarife: ${s.sched}</div>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    tabTrackBtn.addEventListener("click", () => switchTab("track"));
+    trackTrainSelect.addEventListener("change", () => {
+      trackState.trainNo = trackTrainSelect.value;
+      trackState.simPosIndex = 0;
+      renderTrackView();
+    });
+    gpsToggleBtn.addEventListener("click", toggleGps);
+    gpsSimBtn.addEventListener("click", toggleSimulation);
+
+    document.querySelectorAll(".delay-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        trackState.delayMin = Number(btn.dataset.delay) || 0;
+        document.querySelectorAll(".delay-btn").forEach((b) => {
+          const active = Number(b.dataset.delay) === trackState.delayMin;
+          b.className = active
+            ? "delay-btn px-2.5 py-1 rounded-lg border text-xs font-semibold border-[#0f2952] bg-[#0f2952] text-white"
+            : "delay-btn px-2.5 py-1 rounded-lg border text-xs font-semibold border-slate-200 bg-slate-50 text-slate-600 hover:border-[#0f2952]";
+        });
+        renderTrackView();
+      });
+    });
+
+    setInterval(() => {
+      if (!viewTrack.classList.contains("hidden") && !trackState.pos) {
+        renderTrackView();
+      }
+    }, 30000);
+
+    // ------------------------------------------------------------------
+    // 11) BAŞLANGIÇ DURUMU — Uygulama açıldığında hazır bir karşılama mesajı
+    // ------------------------------------------------------------------
+    state.messages.push({
+      role: "model",
+      text: "Hoş geldin! Tüm TCDD Taşımacılık kuralları, indirimleri, zimmetli cihaz/kondöktör rehberleri ve Zonguldak ↔ Karabük tren saatleri yüklendi. Örneğin 'Zonguldak'tan Karabük'e', 'Çaycuma'dan Filyos'a', 'Tüm indirimler' veya 'El terminali kaybı' yazabilirsin.",
+      badge: "Başlangıç",
+      badgeClass: "bg-slate-200 text-slate-700"
+    });
+    initScheduleTab();
+    initTrackTab();
+    updateVoiceUi();
+    updateModeUi();
+    renderMessages();
+    // ------------------------------------------------------------------
+    // 12) PWA / ÇEVRİMDIŞI KULLANIM (Service Worker Kaydı)
+    // ------------------------------------------------------------------
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
