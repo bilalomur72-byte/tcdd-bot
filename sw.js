@@ -1,4 +1,4 @@
-const CACHE_NAME = "tcdd-bot-v2";
+const CACHE_NAME = "tcdd-bot-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
